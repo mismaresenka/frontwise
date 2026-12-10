@@ -1,0 +1,30 @@
+# dependencies
+/node_modules
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+/build
+next-env.d.ts
+*.tsbuildinfo
+
+# misc
+.DS_Store
+*.pem
+npm-debug.log*
+.pnpm-debug.log*
+
+# env files: never commit secrets, but keep the example
+.env*
+!.env.example
+
+# supabase CLI local state
+supabase/.branches
+supabase/.temp
+
+# claude code local state
+.claude/worktrees/
+.claude/settings.local.json

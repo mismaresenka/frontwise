@@ -1,0 +1,66 @@
+# Frontwise
+
+An AI front desk and inbox assistant for small businesses, demoed with a fictional gym, **Voltline Fitness**. n8n runs the workflows and the inbox agent; this Next.js app owns the dashboard, data, knowledge base, safety checks and the Telegram worker. It runs locally and is shown in a screen recording; it is never deployed.
+
+> Status: Phase 0 (foundation). See [BUILD_PLAN.md](BUILD_PLAN.md) for the full plan, [docs/DECISIONS.md](docs/DECISIONS.md) for decisions and [docs/AI_LOG.md](docs/AI_LOG.md) for the AI mistakes log.
+
+## Requirements
+
+- Node.js 22.9 or newer and pnpm 10 (`corepack enable`)
+- A container engine: **Docker** (Docker Desktop with `docker compose`) or **Podman** (`podman` and `podman-compose`). The scripts detect which one you have; set `CONTAINER_ENGINE=docker|podman` in `.env` to choose explicitly.
+- About 10 GB of free disk space on the drive that holds your container images (Supabase alone pulls several GB).
+
+The Supabase CLI is a pinned dev dependency, so there is nothing else to install.
+
+## Setup from a fresh clone
+
+```bash
+pnpm install
+
+# 1. Start the container engine (Podman only; Docker Desktop starts on its own)
+podman machine start
+
+# 2. Start local Supabase (first run pulls images and takes a few minutes)
+pnpm supabase start
+
+# 3. Create .env and fill in the keys
+cp .env.example .env
+pnpm supabase status -o env   # copy ANON_KEY -> NEXT_PUBLIC_SUPABASE_ANON_KEY,
+                              #      SERVICE_ROLE_KEY -> SUPABASE_SERVICE_ROLE_KEY
+# then set OWNER_PASSWORD (8+ characters)
+
+# 4. Create the tables and seed Voltline Fitness and the owner login
+pnpm db:migrate
+pnpm db:seed
+
+# 5. Start the app and worker containers
+pnpm dev:up
+```
+
+Open http://localhost:3000 and sign in with `OWNER_EMAIL` and `OWNER_PASSWORD` from `.env`. Sign-up is disabled; the seed creates the only account. `pnpm smoke` checks the sign-in flow and every page from the command line.
+
+The first `pnpm dev:up` builds the image and can take several minutes (longer on Podman, which copies `node_modules` into a volume on first start). Inside a container on Windows, hot reload may miss file changes; for editing, `pnpm dev` on the host is faster.
+
+Stop everything with `pnpm dev:down`. To run the app on the host instead of in a container, use `pnpm dev` (and `pnpm worker` in a second terminal).
+
+## Scripts
+
+| Script | What it does |
+| --- | --- |
+| `pnpm dev:up` / `pnpm dev:down` | Start or stop Supabase and the Compose services (`app`, `worker`) |
+| `pnpm dev` | Next.js dev server on the host |
+| `pnpm worker` | Worker process on the host |
+| `pnpm db:generate` | Generate a SQL migration from `src/lib/db/schema.ts` into `drizzle/` |
+| `pnpm db:migrate` | Apply migrations |
+| `pnpm db:seed` | Seed the demo business, app settings and owner login (safe to rerun) |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | The checks CI runs |
+| `pnpm smoke` | Sign-in and page smoke test against the running app |
+
+## Local services
+
+| Service | URL |
+| --- | --- |
+| Dashboard | http://localhost:3000 |
+| Supabase API | http://127.0.0.1:54321 |
+| Supabase Studio | http://127.0.0.1:54323 |
+| Postgres | `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |
