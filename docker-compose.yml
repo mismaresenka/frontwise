@@ -1,0 +1,26 @@
+# Run with `pnpm dev:up` (picks docker compose or podman-compose). Supabase runs separately via its CLI.
+# Containers reach Supabase on the host, so the host URLs from .env are overridden here.
+x-common: &common
+  build: .
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
+    NEXT_PUBLIC_SUPABASE_URL: http://host.docker.internal:54321
+    WATCHPACK_POLLING: "true" # bind-mount file events don't reach the container on Windows
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  volumes:
+    - .:/app
+    - /app/node_modules
+    - /app/.next
+
+services:
+  app:
+    <<: *common
+    command: pnpm dev --hostname 0.0.0.0
+    ports:
+      - "3000:3000"
+
+  worker:
+    <<: *common
+    command: pnpm worker
