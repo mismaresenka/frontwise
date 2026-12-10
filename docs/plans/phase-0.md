@@ -26,7 +26,7 @@ A fresh clone that follows the README reaches a logged-in, empty dashboard at `l
    - `(dashboard)` layout with a sidebar: Overview, Inbox, Approvals, Tasks, Knowledge, Runs, Evals, Settings.
    - Each page has an empty state, and the "Frontwise" text wordmark sits in the sidebar.
    - It uses shadcn defaults per §2.1.
-7. **Docker Compose**:
+7. **Compose file (engine-agnostic)**: one standard `docker-compose.yml` that works with both `docker compose` (MacBook) and `podman-compose` (this Windows machine). `pnpm dev:up` and `pnpm dev:down` call a small `scripts/compose.mjs`. It uses `CONTAINER_ENGINE` (`docker` | `podman`) from `.env` when set; otherwise it uses `docker compose` if that exists, then `podman-compose`. No engine-specific syntax goes in the compose file.
    - `app` runs the Next.js dev server on port 3000.
    - `worker` is a placeholder Node process that loads `env.ts`, logs with pino, and stays alive. pg-boss and Telegram arrive in Phase 4.
    - Both reach Supabase through `host.docker.internal`, and include `extra_hosts` so Linux works too.
@@ -48,7 +48,8 @@ A fresh clone that follows the README reaches a logged-in, empty dashboard at `l
 package.json, pnpm-lock.yaml, tsconfig.json, next.config.ts, eslint.config.mjs,
 .prettierrc, vitest.config.ts, components.json, postcss.config.mjs
 .env.example, .gitignore (incl. .env*, .claude/worktrees/, .claude/settings.local.json)
-docker-compose.yml, Dockerfile (dev image shared by app and worker)
+docker-compose.yml, Dockerfile (dev image shared by app and worker; works with Docker and Podman)
+scripts/compose.mjs (picks docker compose or podman-compose; CONTAINER_ENGINE goes in .env.example)
 drizzle.config.ts
 supabase/config.toml, supabase/migrations/*  (or drizzle/, see Q6)
 src/env.ts, src/env.test.ts
@@ -71,14 +72,27 @@ README.md, docs/ARCHITECTURE.md, docs/CONTRACTS.md, docs/DECISIONS.md, docs/AI_L
 - **A. `Australia/Sydney`**, as §13 suggests.
 - B. Another IANA zone of your choice.
 
-**Recommendation: A.** It only affects seed data and later schedules.
+**Recommendation: A.** The timezone decides when things happen in the gym's local time:
+- The 07:00 morning briefing (W5).
+- When "today" starts and ends for the daily send limit, the spend cap, `/status` counts and the Overview page.
+- The staffed hours in the seed data and the free calendar slots offered to customers.
+- How "remind me at 3pm" is read.
+- When follow-ups are due.
 
-### Q2. Missing local tools (blocker)
-This machine has **no Docker, no Supabase CLI and no GitHub CLI (`gh`)**. Without Docker, neither `supabase start` nor Compose can run, so I can't prove the "done when" criteria (rule 5).
-- **A.** You install Docker Desktop. I add the Supabase CLI as a pinned **pnpm devDependency** (I'll confirm the current package name in the docs), so `pnpm supabase start` works with no global install.
-- B. You install Docker Desktop and the Supabase CLI globally (Scoop on Windows).
+Store it once on `businesses.timezone` and keep all times in UTC in the database.
 
-**Recommendation: A.** One fewer global tool, and the version is pinned in the repo. Either way, Docker Desktop is required before I can verify anything. I can write all the code first and verify once Docker is ready.
+### Q2. Container engine and the Supabase CLI
+**Decided:** Podman on this Windows machine (Podman 5.6.2 and podman-compose 1.5.0 are installed), Docker on the MacBook. The repo must work with both (see item 7).
+
+Still open: how to install the Supabase CLI. It isn't installed, and it talks to the Docker API, so on this machine it has to reach Podman's Docker-compatible endpoint.
+- **A.** Add the Supabase CLI as a pinned **pnpm devDependency** (I'll confirm the current package name in the docs), so `pnpm supabase start` works the same on both machines.
+- B. Install it globally on each machine (Scoop on Windows, Homebrew on macOS).
+
+**Recommendation: A.** The version is pinned in the repo and nothing has to be installed on either machine.
+
+What you need to do on this machine:
+- Raise the Podman machine's memory from 2 GiB to about 6–8 GiB with `podman machine stop`, then `podman machine set --memory 8192`. Supabase alone runs about a dozen containers.
+- Start it with `podman machine start`. It's currently stopped.
 
 ### Q3. Git target for the PR
 The plan says "PR into `main` with green CI", but the repo only has `master`, no remote, and no `gh`.
@@ -114,4 +128,6 @@ drizzle-kit and the Supabase CLI each have their own migration runner and tracki
 - **Fail-fast `env.ts` vs CI and builds:** the CI workflow sets fake, non-secret values so `pnpm build` passes. No secrets are needed in CI.
 - **Supabase keys change per machine:** the README tells the reader to copy them from `supabase status` into `.env`.
 - **Version drift:** Next.js, Tailwind, shadcn and `@supabase/ssr` setup steps change often. I'll follow the current docs and pin exact versions.
-- **Tooling blocker (Q2):** nothing can be verified end to end until Docker is installed.
+- **Supabase CLI on Podman is not officially supported.** It needs a Docker-compatible socket or named pipe; Podman on Windows usually provides `\\.\pipe\docker_engine` (I'll verify this). The analytics/vector container is the usual failure point, so I may set `[analytics] enabled = false` in `supabase/config.toml`. That's harmless for a local demo. If it still fails, I'll stop and ask.
+- **Reaching the host from containers:** Docker uses `host.docker.internal`, Podman uses `host.containers.internal`. I'll check whether Podman 5.6 also resolves `host.docker.internal` (or honours `extra_hosts: host-gateway`). If it doesn't, the host name becomes an env var instead of being hard-coded.
+- **podman-compose gaps:** it supports less of the Compose spec than Docker does (profiles and `depends_on` conditions are partial). I'll keep the compose file to the basics and test it with both engines where I can. The MacBook path is untested from this machine.
