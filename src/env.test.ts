@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { parseAppEnv, parseSeedEnv } from "./env";
+
+const valid = {
+  APP_BASE_URL: "http://localhost:3000",
+  DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+  NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon",
+  SUPABASE_SERVICE_ROLE_KEY: "service",
+};
+
+describe("env", () => {
+  it("accepts a complete environment and defaults NODE_ENV", () => {
+    expect(parseAppEnv(valid).NODE_ENV).toBe("development");
+  });
+
+  it("names every missing or invalid variable", () => {
+    const run = () => parseAppEnv({ ...valid, DATABASE_URL: undefined, APP_BASE_URL: "not a url" });
+    expect(run).toThrow(/DATABASE_URL/);
+    expect(run).toThrow(/APP_BASE_URL/);
+  });
+
+  it("rejects an unknown container engine", () => {
+    expect(() => parseAppEnv({ ...valid, CONTAINER_ENGINE: "lxc" })).toThrow(/CONTAINER_ENGINE/);
+  });
+
+  it("requires owner credentials only for the seed", () => {
+    expect(() => parseSeedEnv(valid)).toThrow(/OWNER_EMAIL/);
+    expect(() => parseSeedEnv({ ...valid, OWNER_EMAIL: "owner@voltlinefitness.test", OWNER_PASSWORD: "short" })).toThrow(
+      /OWNER_PASSWORD/,
+    );
+  });
+});
