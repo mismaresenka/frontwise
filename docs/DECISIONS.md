@@ -6,7 +6,7 @@ One entry per notable decision: context, options, choice, why. Newest last.
 - **Context:** schedules (07:00 briefing), "today" for limits and counts, staffed hours, booking slots and follow-up dates all depend on the business's local time.
 - **Options:** Australia/Sydney (suggested in the plan); the owner's own timezone.
 - **Choice:** `Asia/Manila`, stored on `businesses.timezone`. All timestamps are stored in UTC.
-- **Why:** the owner's choice; it matches where the demo is recorded.
+- **Why:** the owner chose it.
 
 ## D2. Container engine: Docker or Podman, auto-detected (2026-12-10)
 - **Context:** the owner uses Podman on a Windows PC and Docker on a MacBook.
@@ -49,5 +49,5 @@ One entry per notable decision: context, options, choice, why. Newest last.
 - **Why:** this follows the bundled Next.js guide "Authentication with Cache Components", and pages keep a fast static shell.
 
 ## D10. Fictional contact details use reserved names (2026-12-10)
-- **Choice:** Voltline Fitness uses the domain `voltlinefitness.test`. The Philippines has no reserved fictional phone range, so later seed documents will use obviously invalid numbers. No real addresses.
+- **Choice:** Voltline Fitness uses the domain `voltlinefitness.test`. Phone numbers in later seed documents will come from a documented reserved range if one exists for the Philippines (not verified yet), otherwise an obviously invalid number. No real addresses.
 - **Why:** BUILD_PLAN §2.1 requires obviously fictional details.

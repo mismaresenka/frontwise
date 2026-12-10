@@ -6,7 +6,7 @@ x-common: &common
   environment:
     DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
     NEXT_PUBLIC_SUPABASE_URL: http://host.docker.internal:54321
-    WATCHPACK_POLLING: "true" # bind-mount file events don't reach the container on Windows
+  # Hot reload may miss changes on Windows bind mounts; Next.js recommends `pnpm dev` on the host for editing.
   extra_hosts:
     - "host.docker.internal:host-gateway"
   volumes:

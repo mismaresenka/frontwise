@@ -122,7 +122,7 @@ drizzle-kit and the Supabase CLI each have their own migration runner and tracki
 
 ## Risks
 
-- **Next.js in Docker on Windows:** file changes on bind mounts often don't trigger hot reload. Mitigation: enable watch polling in the `app` service, and document `pnpm dev` on the host as a fallback.
+- **Next.js in Docker on Windows:** file changes on bind mounts often don't trigger hot reload. Mitigation: document `pnpm dev` on the host for editing, as the bundled Next.js local-development guide recommends. (`WATCHPACK_POLLING` doesn't apply to Turbopack, and `watchOptions.pollIntervalMs` is a last resort.)
 - **Fail-fast `env.ts` vs CI and builds:** the CI workflow sets fake, non-secret values so `pnpm build` passes. No secrets are needed in CI.
 - **Supabase keys change per machine:** the README tells the reader to copy them from `supabase status` into `.env`.
 - **Version drift:** Next.js, Tailwind, shadcn and `@supabase/ssr` setup steps change often. I'll follow the current docs and pin exact versions.

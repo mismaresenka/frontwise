@@ -14,9 +14,7 @@ async function UserMenu() {
 
   return (
     <div className="grid gap-2 px-2">
-      <p className="truncate text-sm text-muted-foreground" title={email}>
-        {email}
-      </p>
+      <p className="text-sm break-all text-muted-foreground">{email}</p>
       <form action={signOut}>
         <Button type="submit" variant="outline" size="sm" className="w-full">
           Sign out
