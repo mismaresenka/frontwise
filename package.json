@@ -15,7 +15,8 @@
     "dev:down": "node --env-file-if-exists=.env scripts/compose.mjs down && supabase stop",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:seed": "tsx --env-file=.env scripts/seed.mts"
+    "db:seed": "tsx --env-file=.env scripts/seed.mts",
+    "smoke": "node --env-file=.env scripts/smoke-login.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

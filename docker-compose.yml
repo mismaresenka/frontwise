@@ -1,7 +1,10 @@
 # Run with `pnpm dev:up` (picks docker compose or podman-compose). Supabase runs separately via its CLI.
 # Containers reach Supabase on the host, so the host URLs from .env are overridden here.
+name: frontwise
+
 x-common: &common
   build: .
+  image: frontwise-dev # one named image for app and worker (podman-compose still builds it per service)
   env_file: .env
   environment:
     DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres

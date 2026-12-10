@@ -37,7 +37,9 @@ pnpm db:seed
 pnpm dev:up
 ```
 
-Open http://localhost:3000 and sign in with `OWNER_EMAIL` and `OWNER_PASSWORD` from `.env`. Sign-up is disabled; the seed creates the only account.
+Open http://localhost:3000 and sign in with `OWNER_EMAIL` and `OWNER_PASSWORD` from `.env`. Sign-up is disabled; the seed creates the only account. `pnpm smoke` checks the sign-in flow and every page from the command line.
+
+The first `pnpm dev:up` builds the image and can take several minutes (longer on Podman, which copies `node_modules` into a volume on first start). Inside a container on Windows, hot reload may miss file changes; for editing, `pnpm dev` on the host is faster.
 
 Stop everything with `pnpm dev:down`. To run the app on the host instead of in a container, use `pnpm dev` (and `pnpm worker` in a second terminal).
 
@@ -52,6 +54,7 @@ Stop everything with `pnpm dev:down`. To run the app on the host instead of in a
 | `pnpm db:migrate` | Apply migrations |
 | `pnpm db:seed` | Seed the demo business, app settings and owner login (safe to rerun) |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | The checks CI runs |
+| `pnpm smoke` | Sign-in and page smoke test against the running app |
 
 ## Local services
 
