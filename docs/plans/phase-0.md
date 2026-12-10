@@ -1,6 +1,6 @@
 # Phase 0: Foundation
 
-Branch: `phase-0-foundation` · Status: **waiting for approval** (six open questions below)
+Branch: `phase-0-foundation` · Status: **approved 2026-12-10**; all six questions are decided (see docs/DECISIONS.md D1–D7)
 
 ## Goal
 
@@ -11,7 +11,7 @@ A fresh clone that follows the README reaches a logged-in, empty dashboard at `l
 1. **Next.js app**: App Router, TypeScript strict with `noUncheckedIndexedAccess`, pnpm, Tailwind, shadcn/ui, ESLint, Prettier, Vitest. I'll check current versions and init commands before installing, and pin them (rule 8).
 2. **`src/env.ts`**: zod validation of environment variables at startup. On failure it names each missing or invalid variable and exits. A unit test covers the success and failure cases.
 3. **Database**:
-   - Supabase CLI config (`supabase/config.toml`) with email/password auth and **sign-up disabled**.
+   - Supabase CLI config (`supabase/config.jsonc`, the format CLI 3.x uses) with email/password auth and **sign-up disabled**.
    - Drizzle config, plus a schema for `businesses` and `app_settings`. Both get `id` (uuid), `created_at` and `updated_at`; `app_settings` is a single row (§5).
    - First migration.
 4. **Seed (`pnpm db:seed`)**, safe to run more than once:
@@ -51,17 +51,17 @@ package.json, pnpm-lock.yaml, tsconfig.json, next.config.ts, eslint.config.mjs,
 docker-compose.yml, Dockerfile (dev image shared by app and worker; works with Docker and Podman)
 scripts/compose.mjs (picks docker compose or podman-compose; CONTAINER_ENGINE goes in .env.example)
 drizzle.config.ts
-supabase/config.toml, supabase/migrations/*  (or drizzle/, see Q6)
+supabase/config.jsonc, drizzle/* (migrations)
 src/env.ts, src/env.test.ts
 src/lib/db/schema.ts, src/lib/db/client.ts
-src/lib/supabase/{server,client,middleware}.ts
-src/middleware.ts
+src/lib/supabase/server.ts (no browser client needed yet)
+src/proxy.ts (Next.js 16 renamed middleware to proxy), src/instrumentation.ts
 src/app/layout.tsx, src/app/globals.css
 src/app/(auth)/login/{page.tsx,actions.ts}
 src/app/(dashboard)/layout.tsx + overview|inbox|approvals|tasks|knowledge|runs|evals|settings/page.tsx
 src/components/ui/* (shadcn), src/components/app-sidebar.tsx
 src/worker/index.ts
-seed/businesses/voltline-fitness.ts, scripts/seed.ts
+seed/businesses/voltline-fitness.ts, scripts/seed.mts
 .github/workflows/ci.yml
 README.md, docs/ARCHITECTURE.md, docs/CONTRACTS.md, docs/DECISIONS.md, docs/AI_LOG.md
 ```
@@ -90,9 +90,7 @@ Still open: how to install the Supabase CLI. It isn't installed, and it talks to
 
 **Recommendation: A.** The version is pinned in the repo and nothing has to be installed on either machine.
 
-What you need to do on this machine:
-- Raise the Podman machine's memory from 2 GiB to about 6–8 GiB with `podman machine stop`, then `podman machine set --memory 8192`. Supabase alone runs about a dozen containers.
-- Start it with `podman machine start`. It's currently stopped.
+(Memory: on the WSL provider the VM already sees ~7.7 GiB, so no change is needed; see docs/AI_LOG.md.)
 
 ### Q3. Git target for the PR
 The plan says "PR into `main` with green CI", but the repo only has `master`, no remote, and no `gh`.
@@ -104,7 +102,7 @@ The plan says "PR into `main` with green CI", but the repo only has `master`, no
 
 ### Q4. Owner login credentials for the seed
 The seed needs an owner email and password. That means new env vars, which §11 doesn't list.
-- **A.** Add `OWNER_EMAIL=owner@voltline.test` and `OWNER_PASSWORD=replace-me` to `.env.example` and `env.ts` (rule 9). You set a real password in `.env`.
+- **A.** Add `OWNER_EMAIL=owner@voltlinefitness.test` and `OWNER_PASSWORD=replace-me` to `.env.example` and `env.ts` (rule 9). You set a real password in `.env`.
 - B. Hard-code a demo login in the seed script. It's simpler, but credentials end up in Git.
 
 **Recommendation: A.** It uses a fictional `.test` address and keeps the password out of Git.
@@ -131,3 +129,7 @@ drizzle-kit and the Supabase CLI each have their own migration runner and tracki
 - **Supabase CLI on Podman is not officially supported.** It needs a Docker-compatible socket or named pipe; Podman on Windows usually provides `\\.\pipe\docker_engine` (I'll verify this). The analytics/vector container is the usual failure point, so I may set `[analytics] enabled = false` in `supabase/config.toml`. That's harmless for a local demo. If it still fails, I'll stop and ask.
 - **Reaching the host from containers:** Docker uses `host.docker.internal`, Podman uses `host.containers.internal`. I'll check whether Podman 5.6 also resolves `host.docker.internal` (or honours `extra_hosts: host-gateway`). If it doesn't, the host name becomes an env var instead of being hard-coded.
 - **podman-compose gaps:** it supports less of the Compose spec than Docker does (profiles and `depends_on` conditions are partial). I'll keep the compose file to the basics and test it with both engines where I can. The MacBook path is untested from this machine.
+
+## Decisions taken
+
+Q1 Asia/Manila · Q2 Supabase CLI as a dev dependency · Q3 `master` renamed to `main` · Q4 owner env vars · Q5 per-phase env validation · Q6 Drizzle owns migrations. Details are in docs/DECISIONS.md.
