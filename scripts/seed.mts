@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { DEFAULT_FALLBACK_MODELS, DEFAULT_MODELS } from "@/config/models";
+import { DEFAULT_FALLBACK_MODELS, DEFAULT_MODELS, type ModelsByJob, RETIRED_DEFAULT_MODELS } from "@/config/models";
 import { parseSeedEnv } from "@/env";
 import * as schema from "@/lib/db/schema";
 import { sql as appSql } from "@/lib/db/client";
@@ -35,6 +35,24 @@ try {
     .onConflictDoNothing()
     .returning({ id: appSettings.id });
   console.log(`app_settings: ${inserted.length ? "created" : "already present"}`);
+  if (!inserted.length) {
+    // New defaults reach existing settings without touching what the owner chose: fill jobs with no
+    // model, and replace only values that are a retired default.
+    const upgrade = (current: ModelsByJob, defaults: ModelsByJob): ModelsByJob => {
+      const next = { ...current };
+      for (const [job, model] of Object.entries(defaults) as [keyof ModelsByJob, string][]) {
+        if (!next[job] || RETIRED_DEFAULT_MODELS.includes(next[job]!)) next[job] = model;
+      }
+      return next;
+    };
+    const [current] = await db.select().from(appSettings);
+    const models = upgrade(current!.models, DEFAULT_MODELS);
+    const fallbackModels = upgrade(current!.fallbackModels, DEFAULT_FALLBACK_MODELS);
+    if (JSON.stringify([models, fallbackModels]) !== JSON.stringify([current!.models, current!.fallbackModels])) {
+      await db.update(appSettings).set({ models, fallbackModels });
+      console.log("app_settings: model defaults upgraded");
+    }
+  }
 
   // Prompts live in Git (src/lib/ai/prompts/*.md); a new version is added only when the text changed.
   const promptFiles = existsSync(promptsDir) ? readdirSync(promptsDir).filter((f) => f.endsWith(".md")) : [];

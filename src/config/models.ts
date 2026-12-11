@@ -3,21 +3,31 @@ export type ModelJob = (typeof MODEL_JOBS)[number];
 
 export type ModelsByJob = Partial<Record<ModelJob, string>>;
 
-// BUILD_PLAN §3. `safety_review` is left out until Phase 3 picks a model from a different provider.
+// BUILD_PLAN §3. The safety reviewer must come from a different provider than whichever model drafted
+// (primary or fallback); check-draft also refuses a same-provider review at runtime (DECISIONS D23).
 export const DEFAULT_MODELS: ModelsByJob = {
   inbox_agent: "x-ai/grok-4.3",
+  safety_review: "google/gemini-3.1-flash-lite",
   revise: "x-ai/grok-4.3",
   front_desk_chat: "x-ai/grok-4.3",
   briefing: "x-ai/grok-4.3",
 };
 
-// A different provider from the primary, so an xAI outage doesn't stop the assistant (DECISIONS D19).
+// A different provider from the primary (so an xAI outage doesn't stop the assistant) and from the safety
+// reviewer (so a fallback draft is still reviewed by another provider). DECISIONS D19, D23.
+// The safety review has no fallback: if it can't run, the draft is held.
 export const DEFAULT_FALLBACK_MODELS: ModelsByJob = {
-  inbox_agent: "google/gemini-3.7-flash",
-  revise: "google/gemini-3.7-flash",
-  front_desk_chat: "google/gemini-3.7-flash",
-  briefing: "google/gemini-3.7-flash",
+  inbox_agent: "anthropic/claude-haiku-5.5",
+  revise: "anthropic/claude-haiku-5.5",
+  front_desk_chat: "anthropic/claude-haiku-5.5",
+  briefing: "anthropic/claude-haiku-5.5",
 };
+
+/** Previous defaults, replaced by the seed when the owner never changed them. */
+export const RETIRED_DEFAULT_MODELS = ["google/gemini-3.7-flash"];
+
+/** "x-ai/grok-4.3" → "x-ai". */
+export const providerOf = (modelId: string) => modelId.split("/")[0]!.toLowerCase();
 
 // USD per 1M tokens, checked against OpenRouter's model list on 2026-12-11. Only a fallback:
 // the cost OpenRouter reports per request always wins.
@@ -25,6 +35,8 @@ export const MODEL_PRICES: Record<string, { input: number; output: number }> = {
   "x-ai/grok-4.3": { input: 1.25, output: 2.5 },
   "x-ai/grok-4.7": { input: 2.0, output: 6.0 },
   "google/gemini-3.7-flash": { input: 0.75, output: 3.75 },
+  "google/gemini-3.1-flash-lite": { input: 0.25, output: 1.5 },
+  "anthropic/claude-haiku-5.5": { input: 0.1, output: 0.5 },
 };
 
 /** Reported cost if given; otherwise from the price table; null when unknown (never a misleading 0). */

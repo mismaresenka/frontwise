@@ -1,6 +1,6 @@
 # Phase 3: Inbox pipeline (the Next.js side)
 
-Branch: `phase-3-inbox` · Status: **waiting for approval** (two open questions below)
+Branch: `phase-3-inbox` · Status: **approved 2026-12-11** ("approved, go with your recommendations"): Q1 A, Q2 A
 
 ## Goal
 
