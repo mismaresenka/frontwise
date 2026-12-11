@@ -27,6 +27,12 @@ describe("env", () => {
     expect(() => parseAppEnv({ ...valid, N8N_BASE_URL: "n8n" })).toThrow(/N8N_BASE_URL/);
   });
 
+  it("defaults the embeddings settings and pins the dimension to the column size", () => {
+    expect(parseAppEnv(valid)).toMatchObject({ EMBEDDINGS_MODEL: "nomic-embed-text", EMBEDDINGS_DIM: 768 });
+    expect(parseAppEnv({ ...valid, EMBEDDINGS_DIM: "768" }).EMBEDDINGS_DIM).toBe(768);
+    expect(() => parseAppEnv({ ...valid, EMBEDDINGS_DIM: "1024" })).toThrow(/EMBEDDINGS_DIM/);
+  });
+
   it("rejects an unknown container engine", () => {
     expect(() => parseAppEnv({ ...valid, CONTAINER_ENGINE: "lxc" })).toThrow(/CONTAINER_ENGINE/);
   });

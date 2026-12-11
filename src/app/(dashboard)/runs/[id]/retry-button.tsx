@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { retryRun, type RetryState } from "../actions";
 
 export function RetryButton({ runId }: { runId: string }) {
-  // The run id travels as a form field, like the Settings form (whose no-JS post works). With
-  // .bind(), a no-JS post's response stream never finished; the cause isn't confirmed yet.
+  // The run id travels as a form field: with .bind(), a no-JS post's response stream never finished
+  // (root cause not pinned down). This version was checked without JS on 2026-12-11.
   const [state, action, pending] = useActionState<RetryState, FormData>(retryRun, {});
   return (
     <form action={action} className="flex flex-wrap items-center gap-3">

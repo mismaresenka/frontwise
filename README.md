@@ -47,14 +47,16 @@ Stop everything with `pnpm dev:down`. To run the app on the host instead of in a
 
 | Script | What it does |
 | --- | --- |
-| `pnpm dev:up` / `pnpm dev:down` | Start or stop Supabase and the Compose services (`app`, `worker`) |
+| `pnpm dev:up` / `pnpm dev:down` | Start or stop Supabase and the Compose services (`app`, `worker`, `ollama`) |
 | `pnpm dev` | Next.js dev server on the host |
 | `pnpm worker` | Worker process on the host |
 | `pnpm db:generate` | Generate a SQL migration from `src/lib/db/schema.ts` into `drizzle/` |
 | `pnpm db:migrate` | Apply migrations |
-| `pnpm db:seed` | Seed the demo business, app settings and owner login (safe to rerun) |
+| `pnpm db:seed` | Seed the demo business, app settings, prompts, knowledge documents (needs Ollama running) and owner login. Safe to rerun |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | The checks CI runs. `pnpm test` needs Supabase running: it creates and migrates its own `frontwise_test` database |
 | `pnpm smoke` | Sign-in and page smoke test against the running app |
+| `pnpm test:rag` | Retrieval test (10 questions, top 3) against the real local Ollama; not run in CI |
+| `pnpm seed:pdf` | Regenerate the seed membership-terms PDF |
 
 To imitate n8n by hand, open `scripts/http/internal.http` in VS Code (REST Client) or a JetBrains IDE. It reads `INTERNAL_API_SECRET` from `.env`.
 
@@ -65,4 +67,5 @@ To imitate n8n by hand, open `scripts/http/internal.http` in VS Code (REST Clien
 | Dashboard | http://localhost:3000 |
 | Supabase API | http://127.0.0.1:54321 |
 | Supabase Studio | http://127.0.0.1:54323 |
+| Ollama (embeddings) | http://127.0.0.1:11434 |
 | Postgres | `postgresql://postgres:postgres@127.0.0.1:54322/postgres` |

@@ -11,7 +11,7 @@ export async function getSettings(): Promise<AppSettings> {
 }
 
 export async function updateSettings(
-  values: Partial<Pick<AppSettings, "assistantPaused" | "dailySendLimit" | "dailySpendCapUsd" | "models">>,
+  values: Partial<Pick<AppSettings, "assistantPaused" | "dailySendLimit" | "dailySpendCapUsd" | "models" | "fallbackModels">>,
 ): Promise<AppSettings> {
   const [row] = await db.update(appSettings).set(values).returning();
   if (!row) throw new Error("app_settings is empty: run `pnpm db:seed`");

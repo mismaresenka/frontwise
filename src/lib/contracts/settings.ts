@@ -7,6 +7,8 @@ export const settingsResponse = z.object({
   dailySendLimit: z.int(),
   dailySpendCapUsd: z.number(),
   models: z.partialRecord(z.enum(MODEL_JOBS), z.string()),
+  /** Used when the job's primary model errors. */
+  fallbackModels: z.partialRecord(z.enum(MODEL_JOBS), z.string()),
 });
 export type SettingsResponse = z.infer<typeof settingsResponse>;
 
@@ -21,6 +23,7 @@ export const settingsForm = z.object({
   dailySendLimit: requiredNumber(z.number().int("Use a whole number").min(0).max(10_000)),
   dailySpendCapUsd: requiredNumber(z.number().min(0).max(1_000)),
   models: z.partialRecord(z.enum(MODEL_JOBS), modelId),
+  fallbackModels: z.partialRecord(z.enum(MODEL_JOBS), modelId),
 });
 export type SettingsFormValues = z.infer<typeof settingsForm>;
 
@@ -29,17 +32,21 @@ export function parseSettingsForm(
   formData: FormData,
 ): { ok: true; data: SettingsFormValues } | { ok: false; errors: Record<string, string> } {
   const text = (key: string) => String(formData.get(key) ?? "").trim();
-  const models = Object.fromEntries(MODEL_JOBS.map((job) => [job, text(`model.${job}`)]).filter(([, v]) => v));
+  const byJob = (prefix: string) =>
+    Object.fromEntries(MODEL_JOBS.map((job) => [job, text(`${prefix}.${job}`)]).filter(([, v]) => v));
   const result = settingsForm.safeParse({
     assistantPaused: formData.get("assistantPaused") === "on",
     dailySendLimit: text("dailySendLimit"),
     dailySpendCapUsd: text("dailySpendCapUsd"),
-    models,
+    models: byJob("model"),
+    fallbackModels: byJob("fallback"),
   });
   if (result.success) return { ok: true, data: result.data };
   const errors: Record<string, string> = {};
   for (const issue of result.error.issues) {
-    const key = issue.path[0] === "models" ? `model.${String(issue.path[1])}` : String(issue.path[0]);
+    const [field, job] = issue.path;
+    const key =
+      field === "models" ? `model.${String(job)}` : field === "fallbackModels" ? `fallback.${String(job)}` : String(field);
     errors[key] ??= issue.message;
   }
   return { ok: false, errors };

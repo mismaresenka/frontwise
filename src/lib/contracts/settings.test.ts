@@ -10,11 +10,24 @@ const form = (values: Record<string, string>) => {
 describe("parseSettingsForm", () => {
   it("parses a valid form; empty models are left unset", () => {
     const result = parseSettingsForm(
-      form({ assistantPaused: "on", dailySendLimit: "25", dailySpendCapUsd: "3.5", "model.inbox_agent": " x-ai/grok-4.3 ", "model.revise": "" }),
+      form({
+        assistantPaused: "on",
+        dailySendLimit: "25",
+        dailySpendCapUsd: "3.5",
+        "model.inbox_agent": " x-ai/grok-4.3 ",
+        "model.revise": "",
+        "fallback.inbox_agent": "google/gemini-3.7-flash",
+      }),
     );
     expect(result).toEqual({
       ok: true,
-      data: { assistantPaused: true, dailySendLimit: 25, dailySpendCapUsd: 3.5, models: { inbox_agent: "x-ai/grok-4.3" } },
+      data: {
+        assistantPaused: true,
+        dailySendLimit: 25,
+        dailySpendCapUsd: 3.5,
+        models: { inbox_agent: "x-ai/grok-4.3" },
+        fallbackModels: { inbox_agent: "google/gemini-3.7-flash" },
+      },
     });
   });
 
@@ -35,6 +48,11 @@ describe("parseSettingsForm", () => {
         "model.briefing": "Use the provider/model form, e.g. x-ai/grok-4.3",
       },
     });
+  });
+
+  it("keys a bad fallback model by its own field", () => {
+    const result = parseSettingsForm(form({ dailySendLimit: "1", dailySpendCapUsd: "1", "fallback.revise": "gemini" }));
+    expect(result).toEqual({ ok: false, errors: { "fallback.revise": "Use the provider/model form, e.g. x-ai/grok-4.3" } });
   });
 
   it("rejects a fractional send limit", () => {

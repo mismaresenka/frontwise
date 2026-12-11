@@ -22,6 +22,10 @@ export default defineConfig({
       SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
       INTERNAL_API_SECRET: "test-internal-secret-0123456789abcdef",
       N8N_WEBHOOK_SECRET: "test-n8n-secret-0123",
+      // Tests never reach OpenRouter or Ollama: msw answers these hosts.
+      OPENROUTER_API_KEY: "test-openrouter-key",
+      OPENROUTER_BASE_URL: "http://openrouter.test/api/v1",
+      EMBEDDINGS_BASE_URL: "http://ollama.test:11434",
     },
   },
 });

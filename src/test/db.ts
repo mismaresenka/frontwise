@@ -1,7 +1,9 @@
-import { DEFAULT_MODELS } from "@/config/models";
+import { rm } from "node:fs/promises";
+import { DEFAULT_FALLBACK_MODELS, DEFAULT_MODELS } from "@/config/models";
 import { env } from "@/env";
 import { db, sql } from "@/lib/db/client";
 import { appSettings, businesses } from "@/lib/db/schema";
+import { STORAGE_ROOT } from "@/lib/rag/ingest";
 import { voltlineFitness } from "../../seed/businesses/voltline-fitness";
 
 /** Empties every public table and re-adds the demo business and settings. Only ever on a *_test database. */
@@ -10,9 +12,15 @@ export async function resetDb() {
     throw new Error(`resetDb refused: ${new URL(env.DATABASE_URL).pathname} is not a *_test database`);
   }
   const tables = await sql<{ tablename: string }[]>`select tablename from pg_tables where schemaname = 'public'`;
+  await rm(STORAGE_ROOT, { recursive: true, force: true });
   await sql.unsafe(`truncate ${tables.map((t) => `public."${t.tablename}"`).join(", ")} cascade`);
   const [business] = await db.insert(businesses).values(voltlineFitness).returning();
-  await db.insert(appSettings).values({ dailySendLimit: 20, dailySpendCapUsd: 2, models: DEFAULT_MODELS });
+  await db.insert(appSettings).values({
+    dailySendLimit: 20,
+    dailySpendCapUsd: 2,
+    models: DEFAULT_MODELS,
+    fallbackModels: DEFAULT_FALLBACK_MODELS,
+  });
   return { businessId: business!.id };
 }
 

@@ -14,6 +14,14 @@ const appSchema = z.object({
   // Next.js/worker -> n8n. Unset N8N_BASE_URL means n8n isn't running yet: webhook calls are mocked.
   N8N_BASE_URL: z.url().optional(),
   N8N_WEBHOOK_SECRET: z.string().min(16, "must be at least 16 characters"),
+  // AI through OpenRouter. Unset key: AI calls fail with a clear "not configured" error (nothing else needs it).
+  OPENROUTER_API_KEY: z.string().min(1).optional(),
+  OPENROUTER_BASE_URL: z.url().default("https://openrouter.ai/api/v1"),
+  // Local embeddings (Ollama). From the host: http://127.0.0.1:11434; inside Compose: http://ollama:11434.
+  EMBEDDINGS_BASE_URL: z.url().default("http://127.0.0.1:11434"),
+  EMBEDDINGS_MODEL: z.string().min(1).default("nomic-embed-text"),
+  // Must match the vector(768) column in document_chunks.
+  EMBEDDINGS_DIM: z.coerce.number().pipe(z.literal(768, "must be 768 (the document_chunks.embedding column size)")).default(768),
 });
 
 // Only the seed script needs these, so the app doesn't require them at runtime.

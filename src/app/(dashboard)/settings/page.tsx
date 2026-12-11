@@ -9,8 +9,8 @@ export const metadata: Metadata = { title: "Settings" };
 
 async function CurrentSettings() {
   await connection(); // read at request time, never at build
-  const { assistantPaused, dailySendLimit, dailySpendCapUsd, models } = await getSettings();
-  return <SettingsForm initial={{ assistantPaused, dailySendLimit, dailySpendCapUsd, models }} />;
+  const { assistantPaused, dailySendLimit, dailySpendCapUsd, models, fallbackModels } = await getSettings();
+  return <SettingsForm initial={{ assistantPaused, dailySendLimit, dailySpendCapUsd, models, fallbackModels }} />;
 }
 
 export default function Page() {

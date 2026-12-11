@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   customType,
+  date,
   index,
   integer,
   jsonb,
@@ -114,6 +115,8 @@ export const appSettings = pgTable(
     dailySendLimit: integer("daily_send_limit").notNull(),
     dailySpendCapUsd: numeric("daily_spend_cap_usd", { precision: 10, scale: 2, mode: "number" }).notNull(),
     models: jsonb("models").$type<ModelsByJob>().notNull(),
+    // Used when the primary model errors (BUILD_PLAN Phase 2): one per job.
+    fallbackModels: jsonb("fallback_models").$type<ModelsByJob>().notNull().default({}),
     faultInjection: jsonb("fault_injection").$type<Record<string, boolean>>().notNull().default({}),
     ...timestamps(),
   },
@@ -135,6 +138,10 @@ export const documents = pgTable("documents", {
   filePath: text("file_path").notNull(),
   status: documentStatus("status").notNull().default("pending"),
   error: text("error"),
+  // When the document took effect; shown with every search result so conflicts are visible.
+  effectiveDate: date("effective_date"),
+  // An outdated document stays searchable but ranks below current ones (DECISIONS D21).
+  superseded: boolean("superseded").notNull().default(false),
   ...timestamps(),
 }).enableRLS();
 

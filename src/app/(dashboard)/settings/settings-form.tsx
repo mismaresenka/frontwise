@@ -15,7 +15,13 @@ const JOB_LABELS: Record<ModelJob, string> = {
   briefing: "Morning briefing",
 };
 
-type Initial = { assistantPaused: boolean; dailySendLimit: number; dailySpendCapUsd: number; models: ModelsByJob };
+type Initial = {
+  assistantPaused: boolean;
+  dailySendLimit: number;
+  dailySpendCapUsd: number;
+  models: ModelsByJob;
+  fallbackModels: ModelsByJob;
+};
 
 function Field({
   name,
@@ -99,17 +105,29 @@ export function SettingsForm({ initial }: { initial: Initial }) {
 
       <fieldset className="grid gap-4 rounded-lg border p-4">
         <legend className="px-1 text-sm font-medium">Model per job</legend>
-        <p className="text-sm text-muted-foreground">OpenRouter model ids, e.g. x-ai/grok-4.3. Leave empty to unset.</p>
+        <p className="text-sm text-muted-foreground">
+          OpenRouter model ids, e.g. x-ai/grok-4.3. The fallback is tried once when the model errors; pick one from a
+          different provider so an outage doesn&apos;t stop the job. Leave empty to unset.
+        </p>
         {(Object.keys(JOB_LABELS) as ModelJob[]).map((job) => (
-          <Field
-            key={job}
-            name={`model.${job}`}
-            label={JOB_LABELS[job]}
-            autoComplete="off"
-            spellCheck={false}
-            defaultValue={value(`model.${job}`, initial.models[job] ?? "")}
-            error={errors[`model.${job}`]}
-          />
+          <div key={job} className="grid gap-4 sm:grid-cols-2">
+            <Field
+              name={`model.${job}`}
+              label={JOB_LABELS[job]}
+              autoComplete="off"
+              spellCheck={false}
+              defaultValue={value(`model.${job}`, initial.models[job] ?? "")}
+              error={errors[`model.${job}`]}
+            />
+            <Field
+              name={`fallback.${job}`}
+              label={`Fallback: ${JOB_LABELS[job]}`}
+              autoComplete="off"
+              spellCheck={false}
+              defaultValue={value(`fallback.${job}`, initial.fallbackModels[job] ?? "")}
+              error={errors[`fallback.${job}`]}
+            />
+          </div>
         ))}
       </fieldset>
 
