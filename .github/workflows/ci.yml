@@ -8,6 +8,19 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # Integration tests create and migrate frontwise_test here; same port as local Supabase Postgres.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 54322:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     # Fake, non-secret values: src/env.ts fails fast without them. CI needs no real secrets.
     env:
       APP_BASE_URL: http://localhost:3000
@@ -15,6 +28,8 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-fake-anon-key
       SUPABASE_SERVICE_ROLE_KEY: ci-fake-service-role-key
+      INTERNAL_API_SECRET: ci-fake-internal-secret-0123456789abcdef
+      N8N_WEBHOOK_SECRET: ci-fake-n8n-secret-0123
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6 # version comes from package.json "packageManager"

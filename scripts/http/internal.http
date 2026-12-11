@@ -1,0 +1,73 @@
+# Requests that imitate n8n calling the Next.js internal API.
+# Works with the VS Code REST Client extension and JetBrains HTTP Client.
+# The secret is read from .env (REST Client: {{$dotenv ...}}). Run `pnpm dev` first.
+
+@base = http://localhost:3000/api/internal
+@secret = {{$dotenv INTERNAL_API_SECRET}}
+
+### Settings: pause state, limits, model per job
+GET {{base}}/settings
+x-internal-secret: {{secret}}
+
+### Register an email (send it twice: the second answer is "duplicate"; 423 when paused)
+POST {{base}}/emails
+x-internal-secret: {{secret}}
+x-request-id: http-demo-1
+content-type: application/json
+
+{
+  "businessSlug": "voltline-fitness",
+  "gmailMessageId": "demo-msg-001",
+  "gmailThreadId": "demo-thr-001",
+  "fromEmail": "ana@example.com",
+  "fromName": "Ana",
+  "subject": "Trial class on Saturday?",
+  "bodyText": "Hi! Can I book a trial class this Saturday morning?",
+  "receivedAt": "2026-12-11T01:00:00Z",
+  "source": "test"
+}
+
+### Start a run (copy runId from the response into @runId below)
+POST {{base}}/runs
+x-internal-secret: {{secret}}
+content-type: application/json
+
+{ "action": "start", "kind": "inbox_agent", "externalId": "exec-demo-1" }
+
+###
+@runId = replace-with-runId
+
+### Finish it (cost comes from the price table when costUsd is absent)
+POST {{base}}/runs
+x-internal-secret: {{secret}}
+content-type: application/json
+
+{ "action": "finish", "runId": "{{runId}}", "model": "x-ai/grok-4.3", "tokensIn": 1800, "tokensOut": 350 }
+
+### Or fail it (then use Retry on the Runs page)
+POST {{base}}/runs
+x-internal-secret: {{secret}}
+content-type: application/json
+
+{ "action": "fail", "runId": "{{runId}}", "error": "Gmail API returned 503" }
+
+### Notify the owner (queued for the Telegram worker, Phase 4)
+POST {{base}}/notify
+x-internal-secret: {{secret}}
+content-type: application/json
+
+{ "text": "Good morning! 3 emails waiting for approval." }
+
+### Alert, as the n8n error workflow (W7) sends it
+POST {{base}}/alerts
+x-internal-secret: {{secret}}
+content-type: application/json
+
+{ "workflow": "W1 Inbox", "node": "Gmail", "error": "Quota exceeded", "executionId": "1234" }
+
+### Latest prompt (404 until Phase 2 adds src/lib/ai/prompts/inbox-agent.md)
+GET {{base}}/prompts/inbox-agent
+x-internal-secret: {{secret}}
+
+### Without the secret: 401
+GET {{base}}/settings
