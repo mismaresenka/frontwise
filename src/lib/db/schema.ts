@@ -179,6 +179,8 @@ export const inboundEmails = pgTable(
     gmailThreadId: text("gmail_thread_id").notNull(),
     fromEmail: text("from_email").notNull(),
     fromName: text("from_name"),
+    // The address a reply must go to when the sender set Reply-To (safety rule 1).
+    replyTo: text("reply_to"),
     toEmails: text("to_emails").array().notNull().default([]),
     ccEmails: text("cc_emails").array().notNull().default([]),
     subject: text("subject").notNull().default(""),

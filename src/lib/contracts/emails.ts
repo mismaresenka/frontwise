@@ -7,6 +7,7 @@ export const registerEmailRequest = z.object({
   gmailThreadId: z.string().min(1),
   fromEmail: z.email(),
   fromName: z.string().nullish(),
+  replyTo: z.email().nullish(),
   toEmails: z.array(z.email()).default([]),
   ccEmails: z.array(z.email()).default([]),
   subject: z.string().default(""),
