@@ -11,11 +11,20 @@ export const DEFAULT_MODELS: ModelsByJob = {
   briefing: "x-ai/grok-4.3",
 };
 
-// USD per 1M tokens, from OpenRouter on 2026-12-09 (BUILD_PLAN §3). Only a fallback:
+// A different provider from the primary, so an xAI outage doesn't stop the assistant (DECISIONS D19).
+export const DEFAULT_FALLBACK_MODELS: ModelsByJob = {
+  inbox_agent: "google/gemini-3.7-flash",
+  revise: "google/gemini-3.7-flash",
+  front_desk_chat: "google/gemini-3.7-flash",
+  briefing: "google/gemini-3.7-flash",
+};
+
+// USD per 1M tokens, checked against OpenRouter's model list on 2026-12-11. Only a fallback:
 // the cost OpenRouter reports per request always wins.
 export const MODEL_PRICES: Record<string, { input: number; output: number }> = {
   "x-ai/grok-4.3": { input: 1.25, output: 2.5 },
   "x-ai/grok-4.7": { input: 2.0, output: 6.0 },
+  "google/gemini-3.7-flash": { input: 0.75, output: 3.75 },
 };
 
 /** Reported cost if given; otherwise from the price table; null when unknown (never a misleading 0). */

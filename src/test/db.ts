@@ -1,4 +1,4 @@
-import { DEFAULT_MODELS } from "@/config/models";
+import { DEFAULT_FALLBACK_MODELS, DEFAULT_MODELS } from "@/config/models";
 import { env } from "@/env";
 import { db, sql } from "@/lib/db/client";
 import { appSettings, businesses } from "@/lib/db/schema";
@@ -12,7 +12,12 @@ export async function resetDb() {
   const tables = await sql<{ tablename: string }[]>`select tablename from pg_tables where schemaname = 'public'`;
   await sql.unsafe(`truncate ${tables.map((t) => `public."${t.tablename}"`).join(", ")} cascade`);
   const [business] = await db.insert(businesses).values(voltlineFitness).returning();
-  await db.insert(appSettings).values({ dailySendLimit: 20, dailySpendCapUsd: 2, models: DEFAULT_MODELS });
+  await db.insert(appSettings).values({
+    dailySendLimit: 20,
+    dailySpendCapUsd: 2,
+    models: DEFAULT_MODELS,
+    fallbackModels: DEFAULT_FALLBACK_MODELS,
+  });
   return { businessId: business!.id };
 }
 

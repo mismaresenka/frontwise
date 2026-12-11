@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { DEFAULT_MODELS } from "@/config/models";
+import { DEFAULT_FALLBACK_MODELS, DEFAULT_MODELS } from "@/config/models";
 import { parseSeedEnv } from "@/env";
 import * as schema from "@/lib/db/schema";
 import { syncPrompt } from "@/lib/prompts";
@@ -25,7 +25,7 @@ try {
   // Never overwrite settings the owner changed in the dashboard.
   const inserted = await db
     .insert(appSettings)
-    .values({ dailySendLimit: 20, dailySpendCapUsd: 2, models: DEFAULT_MODELS })
+    .values({ dailySendLimit: 20, dailySpendCapUsd: 2, models: DEFAULT_MODELS, fallbackModels: DEFAULT_FALLBACK_MODELS })
     .onConflictDoNothing()
     .returning({ id: appSettings.id });
   console.log(`app_settings: ${inserted.length ? "created" : "already present"}`);

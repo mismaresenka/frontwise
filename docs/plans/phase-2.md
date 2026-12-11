@@ -1,6 +1,6 @@
 # Phase 2: AI layer and knowledge base
 
-Branch: `phase-2-ai-knowledge` · Status: **waiting for approval** (four open questions below)
+Branch: `phase-2-ai-knowledge` · Status: **approved 2026-12-11** ("approved, go with your recommendations"): Q1 B with `google/gemini-3.7-flash` as the fallback, Q2 A, Q3 A, Q4 A
 
 ## Goal
 
