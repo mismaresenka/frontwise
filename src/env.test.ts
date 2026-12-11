@@ -7,6 +7,8 @@ const valid = {
   NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:54321",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon",
   SUPABASE_SERVICE_ROLE_KEY: "service",
+  INTERNAL_API_SECRET: "x".repeat(32),
+  N8N_WEBHOOK_SECRET: "y".repeat(16),
 };
 
 describe("env", () => {
@@ -18,6 +20,11 @@ describe("env", () => {
     const run = () => parseAppEnv({ ...valid, DATABASE_URL: undefined, APP_BASE_URL: "not a url" });
     expect(run).toThrow(/DATABASE_URL/);
     expect(run).toThrow(/APP_BASE_URL/);
+  });
+
+  it("rejects a short internal API secret and an invalid n8n URL", () => {
+    expect(() => parseAppEnv({ ...valid, INTERNAL_API_SECRET: "short" })).toThrow(/INTERNAL_API_SECRET/);
+    expect(() => parseAppEnv({ ...valid, N8N_BASE_URL: "n8n" })).toThrow(/N8N_BASE_URL/);
   });
 
   it("rejects an unknown container engine", () => {
