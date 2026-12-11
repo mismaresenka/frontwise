@@ -53,8 +53,10 @@ Stop everything with `pnpm dev:down`. To run the app on the host instead of in a
 | `pnpm db:generate` | Generate a SQL migration from `src/lib/db/schema.ts` into `drizzle/` |
 | `pnpm db:migrate` | Apply migrations |
 | `pnpm db:seed` | Seed the demo business, app settings and owner login (safe to rerun) |
-| `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | The checks CI runs |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | The checks CI runs. `pnpm test` needs Supabase running: it creates and migrates its own `frontwise_test` database |
 | `pnpm smoke` | Sign-in and page smoke test against the running app |
+
+To imitate n8n by hand, open `scripts/http/internal.http` in VS Code (REST Client) or a JetBrains IDE. It reads `INTERNAL_API_SECRET` from `.env`.
 
 ## Local services
 

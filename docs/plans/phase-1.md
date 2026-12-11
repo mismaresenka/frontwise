@@ -1,6 +1,6 @@
 # Phase 1: Data model and internal API base
 
-Branch: `phase-1-data-model` · Status: **waiting for approval** (three open questions below)
+Branch: `phase-1-data-model` · Status: **approved 2026-12-11** ("approved, go with your recommendations": Q1 A, Q2 A, Q3 A)
 
 ## Goal
 
@@ -15,7 +15,7 @@ All of the §5 tables (except Phase 6 and Phase 8), a secured `/api/internal/*` 
 1. **Schema** (`src/lib/db/schema.ts`) and one migration.
    - Tables: `documents`, `document_chunks`, `inbound_emails`, `drafts`, `approvals`, `sent_messages`, `tasks`, `calendar_events`, `runs`, `alerts`, `prompts`, `eval_runs`, `eval_results`.
    - Every table gets `id`, `created_at`, `updated_at` and RLS (D8). Business-owned tables get `business_id`.
-   - Foreign keys use `on delete cascade` only from a child to its parent document or email (for example, chunk → document). Everything else is restricted.
+   - Foreign keys cascade from a child to its parent (chunk → document, draft → email, approval and sent message → draft, eval result → eval run). Optional links to an email or run (`tasks`, `calendar_events`, `runs.email_id`, `alerts.run_id`) are set to null. `business_id` is restricted.
    - `document_chunks.embedding` is `vector(768)` with an HNSW cosine index. `tsv` is a generated `tsvector` column with a GIN index. The migration enables pgvector (`create extension if not exists vector with schema extensions`).
    - `inbound_emails.gmail_message_id` is unique.
    - Fixed value sets (category, status, kind and so on) use Postgres enums, so the database rejects bad values. I'll add a DECISIONS entry for this.
