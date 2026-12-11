@@ -152,7 +152,9 @@ describe("GET /api/internal/settings", () => {
       dailySendLimit: 20,
       dailySpendCapUsd: 2,
       models: expect.objectContaining({ inbox_agent: "x-ai/grok-4.3" }),
-      fallbackModels: expect.objectContaining({ inbox_agent: "google/gemini-3.7-flash" }),
+      fallbackModels: expect.objectContaining({ inbox_agent: "anthropic/claude-haiku-5.5" }),
+      sentToday: 0,
+      sendLimitReached: false,
     });
   });
 });

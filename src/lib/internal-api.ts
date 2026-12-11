@@ -77,3 +77,12 @@ export function internalRoute<TBody = undefined, TQuery = undefined>(
     }
   };
 }
+
+/** A uuid from the path, or 404 (a malformed id can't name an existing row). */
+export function uuidParam(value: string | undefined, what: string): string {
+  if (!value || !z.uuid().safeParse(value).success) throw new ApiError(404, `unknown_${what}`, `No ${what} with id "${value}".`);
+  return value;
+}
+
+/** 423 while the assistant is paused (BUILD_PLAN §6): n8n stops the run. */
+export const pausedReply = (extra: Record<string, unknown> = {}) => ({ status: 423, data: { paused: true, ...extra } });

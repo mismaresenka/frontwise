@@ -2,6 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { FilterSelect, pick } from "@/components/filter-select";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -13,12 +14,6 @@ import { RunStatusBadge } from "./run-status-badge";
 export const metadata: Metadata = { title: "Runs" };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-const pick = <T extends string>(values: readonly T[], value: unknown): T | undefined =>
-  values.includes(value as T) ? (value as T) : undefined;
-
-const selectClass =
-  "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none";
 
 async function RunsView({ searchParams }: { searchParams: SearchParams }) {
   const params = await searchParams;
@@ -40,32 +35,8 @@ async function RunsView({ searchParams }: { searchParams: SearchParams }) {
     <div className="grid gap-4">
       {/* A plain GET form: filters live in the URL, so they work without JS and can be linked. */}
       <form method="get" className="flex flex-wrap items-end gap-3">
-        <div className="grid gap-1">
-          <label htmlFor="kind" className="text-sm font-medium">
-            Kind
-          </label>
-          <select id="kind" name="kind" defaultValue={kind ?? ""} className={selectClass}>
-            <option value="">All kinds</option>
-            {runKind.enumValues.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="grid gap-1">
-          <label htmlFor="status" className="text-sm font-medium">
-            Status
-          </label>
-          <select id="status" name="status" defaultValue={status ?? ""} className={selectClass}>
-            <option value="">All statuses</option>
-            {runStatus.enumValues.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-        </div>
+        <FilterSelect name="kind" label="Kind" allLabel="All kinds" value={kind} options={runKind.enumValues} />
+        <FilterSelect name="status" label="Status" allLabel="All statuses" value={status} options={runStatus.enumValues} />
         <Button type="submit" variant="secondary">
           Filter
         </Button>

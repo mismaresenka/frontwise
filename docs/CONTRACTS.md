@@ -18,7 +18,8 @@ Every payload is a zod schema in `src/lib/contracts/*.ts` and is documented here
 | 400 | `invalid_json` | Body isn't JSON |
 | 400 | `invalid_request` | Fails the zod schema; `details` holds `formErrors` and `fieldErrors` |
 | 401 | `unauthorized` | Missing or wrong secret |
-| 404 | `unknown_business`, `unknown_run`, `unknown_prompt` | Referenced row doesn't exist |
+| 404 | `unknown_business`, `unknown_run`, `unknown_prompt`, `unknown_email`, `unknown_draft`, `unknown_follow_up` | Referenced row doesn't exist (a malformed `:id` counts as unknown) |
+| 409 | `draft_not_approvable`, `draft_not_approved` | The draft is in the wrong state for this step |
 | 503 | `embeddings_unavailable` | Ollama isn't reachable (n8n should retry) |
 | 423 | — | Paused: body `{ "paused": true, ... }` |
 | 500 | `internal` | Unexpected error (details only in the server log) |
@@ -27,7 +28,7 @@ Every payload is a zod schema in `src/lib/contracts/*.ts` and is documented here
 
 ### `POST /api/internal/emails` (`emails.ts`)
 Registers an incoming email. Idempotent on `gmailMessageId`.
-- **Body:** `businessSlug`, `gmailMessageId`, `gmailThreadId`, `fromEmail`, `receivedAt` (ISO 8601 with offset); optional `fromName`, `toEmails[]`, `ccEmails[]`, `subject`, `bodyText` (default empty) and `source` (`gmail` | `test`, default `gmail`).
+- **Body:** `businessSlug`, `gmailMessageId`, `gmailThreadId`, `fromEmail`, `receivedAt` (ISO 8601 with offset); optional `fromName`, `replyTo` (the Reply-To address, which safety rule 1 then requires), `toEmails[]`, `ccEmails[]`, `subject`, `bodyText` (default empty) and `source` (`gmail` | `test`, default `gmail`).
 - **200:** `{ "status": "new" | "duplicate", "emailId" }`.
 - **423** when paused: `{ "paused": true, "emailId" }`. The email is still saved; n8n stops the run.
 
@@ -37,7 +38,7 @@ Reports a run. `action` selects the shape:
 - `finish` / `fail`: `runId`, `status?` (finish: `succeeded` | `skipped`, default `succeeded`), `error` (fail, required), `model?`, `tokensIn?`, `tokensOut?`, `costUsd?`, `latencyMs?`, `payload?` → **200** `{ "runId" }`. Cost defaults to the price table in `src/config/models.ts` when `costUsd` is absent; latency defaults to now minus the start.
 
 ### `GET /api/internal/settings` (`settings.ts`)
-**200:** `{ "paused", "dailySendLimit", "dailySpendCapUsd", "models": { job: modelId }, "fallbackModels": { job: modelId } }`. A fallback is used once when the job's model errors.
+**200:** `{ "paused", "dailySendLimit", "dailySpendCapUsd", "models": { job: modelId }, "fallbackModels": { job: modelId }, "sentToday", "sendLimitReached" }`. W2 checks `paused` and `sendLimitReached` again right before sending. A fallback is used once when the job's model errors.
 
 ### `POST /api/internal/notify` (`notify.ts`)
 Body `{ "text" }` (max 4096). Queues a `telegram.send` job → **202** `{ "ok": true }`. Not paused.
@@ -54,10 +55,70 @@ The inbox agent's document search: vector and full-text results merged by recipr
 - **200:** `{ "results": [{ "chunkId", "content", "heading", "score", "documentTitle", "effectiveDate" (YYYY-MM-DD or null), "superseded" }] }`, best first. When results conflict, prefer the one that isn't `superseded` and has the newer `effectiveDate`.
 - **503** `embeddings_unavailable` when Ollama is down. Never paused: searching sends nothing.
 
-The remaining inbox endpoints arrive in Phase 3.
+### `PATCH /api/internal/emails/:id` (`inbox.ts`)
+W1 saves the agent's classification.
+- **Body:** `{ "category": booking|question|complaint|refund|invoice|spam|newsletter|other, "urgency": low|normal|high, "needsReply", "summary", "extracted"?, "confidence"? }`.
+- **200:** `{ "ok": true, "status" }`: `spam`, `no_reply_needed` (no reply needed, or a newsletter) or `drafting`. Continue to a draft only on `drafting`.
+
+### `POST /api/internal/tools/check-draft` (`inbox.ts`)
+Runs the seven safety rules (BUILD_PLAN §8) and, only if they all pass, the model review. Records the result as a new draft version.
+- **Body:** `{ "emailId", "body", "citations": [{ "chunkId", "quote" }], "model" (the drafting model), "promptVersion"?, "revisionInstructions"? (W3), "to": [..], "cc"?, "bcc"?, "attachments"? (file names) }`.
+- **200:** `{ "draftId", "version", "verdict": pass|fail, "checks": [{ "rule", "passed", "reasons" }], "review": { "verdict": pass|fail|skipped, "issues": [{ "type", "quote", "reason" }], "model"?, "error"? } }`.
+  - `pass`: the draft is `awaiting_approval`. Save it in Gmail, call `/drafts`, then `/approvals`.
+  - `fail`: the draft and email are `held`. Notify the owner with the reasons (`/notify`).
+- **423** when paused (nothing is checked or recorded).
+- The review fails closed: if it can't run (error, timeout, spending cap, or no reviewer from a different provider than `model`), `review.error` says why and the verdict is `fail`.
+
+### `POST /api/internal/drafts` (`inbox.ts`)
+Attaches the Gmail draft id after n8n saved the checked draft in Gmail.
+- **Body:** `{ "draftId", "gmailDraftId" }` → **200** `{ "draftId", "status" }`. **423** `{ "paused": true, "draftId" }` when paused; the id is saved first, so stop the run without losing it.
+
+### `POST /api/internal/approvals` (`inbox.ts`)
+Asks the owner to approve: records a pending approval, sets the email to `awaiting_approval`, and queues the Telegram message (delivered by the worker from Phase 4).
+- **Body:** `{ "draftId" }` → **201** `{ "approvalId" }` (**200** with the same id if already requested).
+- **409** `draft_not_approvable` unless the draft passed its check. **423** when paused.
+
+### `GET /api/internal/approvals/pending` (`inbox.ts`)
+For W5: `{ "items": [{ "approvalId", "draftId", "emailId", "fromEmail", "fromName", "subject", "summary", "requestedAt" }] }`, oldest first.
+
+### `POST /api/internal/sent` (`inbox.ts`)
+W2 sent the approved draft. Records it and schedules the follow-up (`followUpDays` from the business settings). Idempotent per draft; never paused.
+- **Body:** `{ "draftId", "gmailMessageId", "sentAt"? }` → **200** `{ "ok": true }`. **409** `draft_not_approved` for a draft that wasn't approved.
+
+### `GET /api/internal/follow-ups/due` and `PATCH /api/internal/follow-ups/:id` (`inbox.ts`)
+- GET: `{ "items": [{ "followUpId", "emailId", "gmailThreadId", "toEmail", "subject", "sentAt", "dueAt" }] }`, pending follow-ups past their due time.
+- PATCH body `{ "status": replied|task_created|cancelled }` → `{ "ok": true }`.
+
+### `POST /api/internal/tasks` and `POST /api/internal/events` (`inbox.ts`)
+Mirror what n8n created in Google. Upsert on the Google id, so retries and later updates are safe.
+- Tasks: `{ "businessSlug", "googleTaskId", "title", "notes"?, "dueAt"?, "status"? (open|done), "sourceEmailId"? }` → `{ "id" }`.
+- Events: `{ "businessSlug", "googleEventId", "title", "startsAt", "endsAt", "sourceEmailId"? }` → `{ "id" }`.
 
 ## n8n webhooks Next.js calls
 
 | Webhook | Payload | Status |
 | --- | --- | --- |
-| `retry-run` | `{ runId, kind, payload }` | Called by the Runs page Retry button. Mocked while `N8N_BASE_URL` is unset ([D16](DECISIONS.md)). |
+| `retry-run` | `{ runId, kind, payload }` | Called by the Runs page Retry button. |
+| `send-approved-draft` | `{ draftId, gmailDraftId, threadId }` | Called on Approve (dashboard now, Telegram from Phase 4), after the pause and send-limit checks. |
+| `revise-draft` | `{ draftId, emailId, instructions }` | Telegram Edit (Phase 4). |
+| `assistant-command` | `{ text, chatId }` → `{ reply }` | Telegram free text (Phase 4). |
+| `inbox-process` | email fields and `mode: "test"` | Eval runner (Phase 5). |
+
+Every webhook is mocked (logged, nothing sent) while `N8N_BASE_URL` is unset ([D16](DECISIONS.md)).
+
+## Building W1–W7 in n8n
+
+Start n8n with `pnpm n8n:up` and open http://localhost:5678. From n8n, Next.js is at `http://host.docker.internal:3000`.
+- **Credentials:** one Header Auth credential named `frontwise-internal` (`x-internal-secret` = `INTERNAL_API_SECRET`) for every HTTP Request node, and one named `frontwise-webhook` (`x-n8n-secret` = `N8N_WEBHOOK_SECRET`) for every Webhook node.
+- **Every workflow** reports itself to `/runs` (`start`, then `finish` or `fail` with tokens and cost), and turns on retry-on-fail for Gmail and HTTP Request nodes.
+- **Stop on 423:** any 423 response means the assistant is paused. End the run without an error.
+
+| Workflow | Calls, in order |
+| --- | --- |
+| W1 Inbox | `POST /emails` (stop on `duplicate` or 423) → `GET /prompts/inbox-agent` → AI Agent (tool: `/tools/knowledge-search`) → `PATCH /emails/:id` → if `drafting`: `/tools/check-draft` → **pass:** Gmail create draft → `/drafts` → `/approvals`; **fail:** `/notify` with the reasons |
+| W2 Send | `send-approved-draft` webhook → `GET /settings` (stop if `paused` or `sendLimitReached`) → Gmail send draft → `/sent` |
+| W3 Revise | `revise-draft` webhook → `GET /prompts/revise-draft` → AI Agent → `/tools/check-draft` (with `revisionInstructions`) → as W1 from the check |
+| W4 Assistant | `assistant-command` webhook → AI Agent with Calendar and Tasks tools → `/tasks`, `/events` → respond `{ reply }` |
+| W5 Briefing | Schedule 07:00 Asia/Manila → Calendar, Tasks, `GET /approvals/pending` → summary → `/notify` |
+| W6 Follow-ups | Hourly → `GET /follow-ups/due` → per item, check the Gmail thread → `PATCH /follow-ups/:id` `replied`, or create a Google Task → `/tasks` → `PATCH` `task_created` → `/notify` |
+| W7 Errors | Error Trigger → `/alerts` with workflow, node, error and execution id |

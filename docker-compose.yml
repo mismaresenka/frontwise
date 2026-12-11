@@ -41,5 +41,24 @@ services:
     volumes:
       - ollama:/root/.ollama
 
+  # n8n (W1–W8 are built in its editor). Opt-in: `pnpm n8n:up`. Workflows reach Next.js at
+  # http://host.docker.internal:3000 (app on the host or in the app container, port 3000 either way).
+  n8n:
+    image: docker.io/n8nio/n8n:3.6.2
+    profiles: ["n8n"]
+    ports:
+      - "5678:5678"
+    environment:
+      GENERIC_TIMEZONE: Asia/Manila
+      TZ: Asia/Manila
+      N8N_SECURE_COOKIE: "false" # plain http on localhost
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      WEBHOOK_URL: http://localhost:5678/
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n:/home/node/.n8n
+
 volumes:
   ollama:
+  n8n:

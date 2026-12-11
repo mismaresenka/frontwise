@@ -9,6 +9,9 @@ export const settingsResponse = z.object({
   models: z.partialRecord(z.enum(MODEL_JOBS), z.string()),
   /** Used when the job's primary model errors. */
   fallbackModels: z.partialRecord(z.enum(MODEL_JOBS), z.string()),
+  /** Replies sent today (business timezone); W2 checks sendLimitReached again right before sending. */
+  sentToday: z.int(),
+  sendLimitReached: z.boolean(),
 });
 export type SettingsResponse = z.infer<typeof settingsResponse>;
 
