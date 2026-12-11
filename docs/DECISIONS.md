@@ -120,7 +120,7 @@ One entry per notable decision: context, options, choice, why. Newest last.
 - **Why:** n8n can't send a draft whose check result it made up, every version and its reasons stay visible, and no money is spent on drafts that are held anyway.
 
 ## D25. One approve path, guarded against double decisions (2026-12-11)
-- **Choice:** `approveDraft()` and `rejectDraft()` in `src/lib/inbox/approve.ts` serve the dashboard now and Telegram in Phase 4. Approve checks the pause switch and the daily send limit (today's `sent_messages` in the business timezone) before deciding. The decision is an `UPDATE … WHERE status = 'awaiting_approval'`, so a double click, or Telegram and the dashboard at once, decides only once. The paused 423 covers `check-draft`, `approvals` and Approve. `sent`, `tasks`, `events` and `follow-ups` record what already happened, so they're never paused.
+- **Choice:** `approveDraft()` and `rejectDraft()` in `src/lib/inbox/approve.ts` serve the dashboard now and Telegram in Phase 4. Approve checks the pause switch and the daily send limit (today's `sent_messages` in the business timezone) before deciding. The decision is an `UPDATE … WHERE status = 'awaiting_approval'`, so a double click, or Telegram and the dashboard at once, decides only once. The paused 423 covers `check-draft`, `drafts` (after saving the Gmail id, like `/emails`), `approvals` and Approve. `sent`, `tasks`, `events` and `follow-ups` record what already happened, so they're never paused.
 - **Why:** one place enforces the limits, and races can't send twice.
 
 ## D26. n8n runs in Compose behind a profile (2026-12-11)

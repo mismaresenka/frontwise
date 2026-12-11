@@ -71,7 +71,7 @@ Runs the seven safety rules (BUILD_PLAN §8) and, only if they all pass, the mod
 
 ### `POST /api/internal/drafts` (`inbox.ts`)
 Attaches the Gmail draft id after n8n saved the checked draft in Gmail.
-- **Body:** `{ "draftId", "gmailDraftId" }` → **200** `{ "draftId", "status" }`.
+- **Body:** `{ "draftId", "gmailDraftId" }` → **200** `{ "draftId", "status" }`. **423** `{ "paused": true, "draftId" }` when paused; the id is saved first, so stop the run without losing it.
 
 ### `POST /api/internal/approvals` (`inbox.ts`)
 Asks the owner to approve: records a pending approval, sets the email to `awaiting_approval`, and queues the Telegram message (delivered by the worker from Phase 4).

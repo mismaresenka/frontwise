@@ -55,6 +55,7 @@ Stop everything with `pnpm dev:down`. To run the app on the host instead of in a
 | `pnpm db:seed` | Seed the demo business, app settings, prompts, knowledge documents (needs Ollama running) and owner login. Safe to rerun |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | The checks CI runs. `pnpm test` needs Supabase running: it creates and migrates its own `frontwise_test` database |
 | `pnpm smoke` | Sign-in and page smoke test against the running app |
+| `pnpm e2e:inbox` | End-to-end check of the inbox flow against `pnpm start` (no paid calls) |
 | `pnpm n8n:up` / `pnpm n8n:down` | Start or stop n8n (http://localhost:5678); see `docs/CONTRACTS.md` for building W1–W7 |
 | `pnpm test:rag` | Retrieval test (10 questions, top 3) against the real local Ollama; not run in CI |
 | `pnpm seed:pdf` | Regenerate the seed membership-terms PDF |

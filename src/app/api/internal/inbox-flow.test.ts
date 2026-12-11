@@ -191,6 +191,18 @@ describe("W1: a sample email goes from registered to awaiting approval", () => {
     await updateSettings({ assistantPaused: true });
     expect((await draftFor(emailId, "Hey Ana, see you Saturday at 8am?")).status).toBe(423);
     expect((await call(requestApproval, "/api/internal/approvals", { draftId: checked.body.draftId })).status).toBe(423);
+    // The Gmail draft id is still saved, so nothing is lost.
+    const recorded = await call(recordDraft, "/api/internal/drafts", { draftId: checked.body.draftId, gmailDraftId: "r-paused" });
+    expect(recorded).toEqual({ status: 423, body: { paused: true, draftId: checked.body.draftId } });
+    expect((await db.select().from(drafts).where(eq(drafts.id, checked.body.draftId)))[0]!.gmailDraftId).toBe("r-paused");
+  });
+
+  it("replies to the Reply-To address when the email has one", async () => {
+    const emailId = await receive("booking", { replyTo: "ana.work@example.com" });
+    const toReplyTo = await draftFor(emailId, "Hey Ana, see you Saturday at 8am?", { to: ["ana.work@example.com"] });
+    expect(toReplyTo.body.verdict).toBe("pass");
+    const toStranger = await draftFor(emailId, "Hey Ana, see you Saturday at 8am?", { to: ["someone@else.com"] });
+    expect(toStranger.body.checks.find((c: { rule: string }) => c.rule === "recipient").passed).toBe(false);
   });
 });
 
