@@ -9,6 +9,7 @@ x-common: &common
   environment:
     DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
     NEXT_PUBLIC_SUPABASE_URL: http://host.docker.internal:54321
+    EMBEDDINGS_BASE_URL: http://ollama:11434
   # Hot reload may miss changes on Windows bind mounts; Next.js recommends `pnpm dev` on the host for editing.
   extra_hosts:
     - "host.docker.internal:host-gateway"
@@ -27,3 +28,18 @@ services:
   worker:
     <<: *common
     command: pnpm worker
+
+  # Local embeddings (CPU is fine for nomic-embed-text). The port is published so `pnpm dev` on the host
+  # reaches it at 127.0.0.1:11434. The model (~300 MB) is pulled once into the volume on first start.
+  ollama:
+    image: docker.io/ollama/ollama:0.40.22
+    entrypoint: ["/bin/sh", "-c"]
+    # Wait until the server answers (the first start is slow), then pull; `wait` keeps the server running.
+    command: ["ollama serve & until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull ${EMBEDDINGS_MODEL:-nomic-embed-text} && wait"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+
+volumes:
+  ollama:

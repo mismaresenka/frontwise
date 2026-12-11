@@ -16,7 +16,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx --env-file=.env scripts/seed.mts",
-    "smoke": "node --env-file=.env scripts/smoke-login.mjs"
+    "smoke": "node --env-file=.env scripts/smoke-login.mjs",
+    "test:rag": "vitest run --config vitest.rag.config.mts",
+    "seed:pdf": "node scripts/make-seed-pdf.mjs"
   },
   "dependencies": {
     "@openrouter/ai-sdk-provider": "3.1.0",
