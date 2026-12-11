@@ -1,4 +1,4 @@
-import { asc, desc, eq, sql as dsql } from "drizzle-orm";
+import { desc, eq, sql as dsql } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -20,7 +20,7 @@ async function TaskList() {
       .from(tasks)
       .leftJoin(inboundEmails, eq(inboundEmails.id, tasks.sourceEmailId))
       // Open first, then by due date (no date last), newest first after that.
-      .orderBy(desc(dsql`${tasks.status} = 'open'`), asc(dsql`${tasks.dueAt} nulls last`), desc(tasks.createdAt))
+      .orderBy(desc(dsql`${tasks.status} = 'open'`), dsql`${tasks.dueAt} asc nulls last`, desc(tasks.createdAt))
       .limit(100),
     getDisplayTimezone(),
   ]);

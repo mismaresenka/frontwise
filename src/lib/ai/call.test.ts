@@ -77,7 +77,7 @@ describe("aiCall", () => {
 
     await expect(aiCall({ job: "revise", kind: "revise" }, ask)).rejects.toThrow();
     expect((await allRuns()).map((r) => r.status)).toEqual(["failed", "failed"]);
-  });
+  }, 15_000); // two failing models, each with the SDK's ~2 s retry backoff: close to the 5 s default
 
   it("blocks calls that lead to sending while paused, before any request", async () => {
     await updateSettings({ assistantPaused: true });
