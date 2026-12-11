@@ -19,10 +19,11 @@ Every payload is a zod schema in `src/lib/contracts/*.ts` and is documented here
 | 400 | `invalid_request` | Fails the zod schema; `details` holds `formErrors` and `fieldErrors` |
 | 401 | `unauthorized` | Missing or wrong secret |
 | 404 | `unknown_business`, `unknown_run`, `unknown_prompt` | Referenced row doesn't exist |
+| 503 | `embeddings_unavailable` | Ollama isn't reachable (n8n should retry) |
 | 423 | — | Paused: body `{ "paused": true, ... }` |
 | 500 | `internal` | Unexpected error (details only in the server log) |
 
-## Endpoints (Phase 1)
+## Endpoints
 
 ### `POST /api/internal/emails` (`emails.ts`)
 Registers an incoming email. Idempotent on `gmailMessageId`.
@@ -36,7 +37,7 @@ Reports a run. `action` selects the shape:
 - `finish` / `fail`: `runId`, `status?` (finish: `succeeded` | `skipped`, default `succeeded`), `error` (fail, required), `model?`, `tokensIn?`, `tokensOut?`, `costUsd?`, `latencyMs?`, `payload?` → **200** `{ "runId" }`. Cost defaults to the price table in `src/config/models.ts` when `costUsd` is absent; latency defaults to now minus the start.
 
 ### `GET /api/internal/settings` (`settings.ts`)
-**200:** `{ "paused", "dailySendLimit", "dailySpendCapUsd", "models": { job: modelId } }`.
+**200:** `{ "paused", "dailySendLimit", "dailySpendCapUsd", "models": { job: modelId }, "fallbackModels": { job: modelId } }`. A fallback is used once when the job's model errors.
 
 ### `POST /api/internal/notify` (`notify.ts`)
 Body `{ "text" }` (max 4096). Queues a `telegram.send` job → **202** `{ "ok": true }`. Not paused.
@@ -46,6 +47,12 @@ Body `{ "error", "level"? (default error), "workflow"?, "node"?, "executionId"?,
 
 ### `GET /api/internal/prompts/:name` (`prompts.ts`)
 **200:** `{ "name", "version", "body" }`, the latest version. Prompts are seeded from `src/lib/ai/prompts/*.md` (Phase 2).
+
+### `POST /api/internal/tools/knowledge-search` (`knowledge.ts`)
+The inbox agent's document search: vector and full-text results merged by reciprocal rank fusion, filtered by business.
+- **Body:** `{ "businessSlug", "query" (1–1000 chars), "limit"? (1–20, default 5) }`.
+- **200:** `{ "results": [{ "chunkId", "content", "heading", "score", "documentTitle", "effectiveDate" (YYYY-MM-DD or null), "superseded" }] }`, best first. When results conflict, prefer the one that isn't `superseded` and has the newer `effectiveDate`.
+- **503** `embeddings_unavailable` when Ollama is down. Never paused: searching sends nothing.
 
 The remaining inbox endpoints arrive in Phase 3.
 

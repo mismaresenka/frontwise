@@ -87,3 +87,23 @@ One entry per notable decision: context, options, choice, why. Newest last.
 ## D18. pgvector lives in the `extensions` schema (2026-12-11)
 - **Choice:** a custom migration creates `vector` in `extensions`, Supabase's convention; connections use `search_path "public, extensions"`.
 - **Why:** keeps extension objects out of `public`, which the Data API exposes.
+
+## D19. Fallback model from another provider: `google/gemini-3.7-flash` (2026-12-11)
+- **Context:** BUILD_PLAN asks for one fallback model per job, used when the primary errors.
+- **Options:** `x-ai/grok-4.7` (same provider); a model from another provider.
+- **Choice:** `google/gemini-3.7-flash` for every Grok job, editable per job in Settings. Its price ($0.75 / $3.75 per 1M tokens) and its tool and structured-output support were checked in OpenRouter's model list on 2026-12-11.
+- **Why:** an xAI outage doesn't stop the assistant. It's also neither xAI nor Anthropic, so a fallback draft still gets a safety review from a different provider when Phase 3 picks a Claude model for that.
+
+## D20. Ollama in Compose; uploads in a gitignored `storage/` folder (2026-12-11)
+- **Choice:** the `ollama` service (pinned `ollama/ollama:0.40.22`, CPU) publishes port 11434 so `pnpm dev` on the host can use it, and pulls `nomic-embed-text` into a volume on first start. Uploaded files are kept in `storage/documents/<business id>/<document id>.<ext>`.
+- **Why:** the same setup works on Podman (Windows) and Docker (MacBook). Frontwise is never deployed, so a local folder is enough, and Phase 9's `demo:reset` can wipe it.
+
+## D21. Outdated documents rank lower instead of disappearing (2026-12-11)
+- **Context:** the seed has an outdated cancellation policy that conflicts with the current one, and both match the same questions.
+- **Options:** a `superseded` flag that halves a chunk's fused score; hiding superseded documents; a recency boost only.
+- **Choice:** `documents.superseded` and `documents.effective_date`. Search keeps superseded chunks at half their score, and every result carries both fields, so the agent sees the conflict and the prompt tells it to trust the current one.
+- **Why:** predictable and testable, and the "messy data" stays visible in the demo.
+
+## D22. Hybrid search details (2026-12-11)
+- **Choice:** the top 20 by cosine distance (HNSW) and the top 20 by full-text rank, merged with reciprocal rank fusion (k = 60). Full-text terms are OR'd (`plainto_tsquery` with `&` turned into `|`), because a customer question rarely contains every word of the answer. The document title is embedded with each chunk. `nomic-embed-text` gets its `search_document:` and `search_query:` prefixes.
+- **Why:** each method catches what the other misses (exact prices and names versus paraphrases), and RRF needs no score calibration.
