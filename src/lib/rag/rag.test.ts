@@ -8,7 +8,7 @@ import { resetDb } from "@/test/db";
 import { fakeEmbedder } from "@/test/fake-embedder";
 import { voltlineFitness } from "../../../seed/businesses/voltline-fitness";
 import type { Embedder } from "./embed";
-import { addDocument, deleteDocument, indexDocument, UploadError } from "./ingest";
+import { addDocument, deleteDocument, indexDocument, STORAGE_ROOT, UploadError } from "./ingest";
 import { searchKnowledge } from "./search";
 
 const embedder = fakeEmbedder();
@@ -51,7 +51,8 @@ describe("ingestion", () => {
 
   it("deletes the document, its chunks and its file", async () => {
     const doc = await add("faq.md", "## Towels\n\nBring your own.");
-    const file = path.join(process.cwd(), "storage", doc.filePath);
+    const file = path.join(STORAGE_ROOT, doc.filePath);
+    expect(STORAGE_ROOT).toMatch(/storage[\\/]test$/);
     expect(existsSync(file)).toBe(true);
     await deleteDocument(doc.id);
     expect(existsSync(file)).toBe(false);

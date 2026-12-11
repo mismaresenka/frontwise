@@ -1,6 +1,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { eq } from "drizzle-orm";
+import { env } from "@/env";
 import { db } from "@/lib/db/client";
 import { documentChunks, documents } from "@/lib/db/schema";
 import { logger } from "@/lib/logger";
@@ -13,7 +14,8 @@ export type Document = typeof documents.$inferSelect;
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
 // Gitignored; `pnpm demo:reset` (Phase 9) wipes and reseeds it. Paths in documents.file_path are relative to it.
-const STORAGE_ROOT = path.join(process.cwd(), "storage");
+// Tests get their own folder, emptied by resetDb(), so they never leave files among the dev documents.
+export const STORAGE_ROOT = path.join(process.cwd(), "storage", ...(env.NODE_ENV === "test" ? ["test"] : []));
 
 export class UploadError extends Error {}
 
