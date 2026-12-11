@@ -10,6 +10,7 @@ export const GET = internalRoute({}, async () => {
       dailySendLimit: s.dailySendLimit,
       dailySpendCapUsd: s.dailySpendCapUsd,
       models: s.models,
+      fallbackModels: s.fallbackModels,
     } satisfies SettingsResponse,
   };
 });
