@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import {
   Sidebar,
   SidebarContent,
@@ -36,9 +36,31 @@ const nav = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function AppSidebar({ footer }: { footer: ReactNode }) {
-  const pathname = usePathname();
+function NavMenu({ pathname }: { pathname: string | null }) {
+  return (
+    <SidebarMenu>
+      {nav.map(({ href, label, icon: Icon }) => {
+        const active = pathname !== null && (href === "/" ? pathname === "/" : pathname.startsWith(href));
+        return (
+          <SidebarMenuItem key={href}>
+            <SidebarMenuButton asChild isActive={active}>
+              <Link href={href} aria-current={active ? "page" : undefined}>
+                <Icon aria-hidden="true" />
+                <span>{label}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        );
+      })}
+    </SidebarMenu>
+  );
+}
 
+function ActiveNavMenu() {
+  return <NavMenu pathname={usePathname()} />;
+}
+
+export function AppSidebar({ footer }: { footer: ReactNode }) {
   return (
     <Sidebar>
       <SidebarHeader>
@@ -49,21 +71,10 @@ export function AppSidebar({ footer }: { footer: ReactNode }) {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupContent>
-            <SidebarMenu>
-              {nav.map(({ href, label, icon: Icon }) => {
-                const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
-                return (
-                  <SidebarMenuItem key={href}>
-                    <SidebarMenuButton asChild isActive={active}>
-                      <Link href={href} aria-current={active ? "page" : undefined}>
-                        <Icon aria-hidden="true" />
-                        <span>{label}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
+            {/* The path is only known per request on dynamic routes: the static shell shows the menu unhighlighted. */}
+            <Suspense fallback={<NavMenu pathname={null} />}>
+              <ActiveNavMenu />
+            </Suspense>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>

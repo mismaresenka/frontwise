@@ -32,5 +32,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // api/internal is authenticated by its shared secret (src/lib/internal-api.ts), not the owner session.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/internal/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

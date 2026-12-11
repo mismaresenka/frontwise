@@ -9,6 +9,11 @@ const appSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.url(),
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(1),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  // n8n -> Next.js: required on every /api/internal/* request (x-internal-secret).
+  INTERNAL_API_SECRET: z.string().min(32, "must be at least 32 characters"),
+  // Next.js/worker -> n8n. Unset N8N_BASE_URL means n8n isn't running yet: webhook calls are mocked.
+  N8N_BASE_URL: z.url().optional(),
+  N8N_WEBHOOK_SECRET: z.string().min(16, "must be at least 16 characters"),
 });
 
 // Only the seed script needs these, so the app doesn't require them at runtime.

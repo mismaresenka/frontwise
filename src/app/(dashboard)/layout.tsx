@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { signOut } from "@/app/(auth)/actions";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -8,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 
 // Reads the session cookie, so it streams in behind <Suspense> (required with cacheComponents).
 async function UserMenu() {
+  await connection(); // getClaims checks token expiry against the clock: request time only
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const email = typeof data?.claims.email === "string" ? data.claims.email : "Signed in";

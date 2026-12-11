@@ -1,15 +1,19 @@
 // Idempotent: safe to run more than once. Usage: pnpm db:seed
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { DEFAULT_MODELS } from "@/config/models";
 import { parseSeedEnv } from "@/env";
-import { appSettings, businesses } from "@/lib/db/schema";
+import * as schema from "@/lib/db/schema";
+import { syncPrompt } from "@/lib/prompts";
 import { voltlineFitness } from "../seed/businesses/voltline-fitness";
 
+const { appSettings, businesses } = schema;
 const env = parseSeedEnv(process.env);
-const client = postgres(env.DATABASE_URL, { max: 1 });
-const db = drizzle(client);
+const client = postgres(env.DATABASE_URL, { max: 1, connection: { search_path: "public, extensions" } });
+const db = drizzle(client, { schema });
+const promptsDir = new URL("../src/lib/ai/prompts/", import.meta.url);
 
 try {
   await db
@@ -25,6 +29,14 @@ try {
     .onConflictDoNothing()
     .returning({ id: appSettings.id });
   console.log(`app_settings: ${inserted.length ? "created" : "already present"}`);
+
+  // Prompts live in Git (src/lib/ai/prompts/*.md); a new version is added only when the text changed.
+  const promptFiles = existsSync(promptsDir) ? readdirSync(promptsDir).filter((f) => f.endsWith(".md")) : [];
+  for (const file of promptFiles) {
+    const name = file.slice(0, -".md".length);
+    const { version, changed } = await syncPrompt(db, name, readFileSync(new URL(file, promptsDir), "utf8"));
+    console.log(`prompt: ${name} v${version} (${changed ? "updated" : "unchanged"})`);
+  }
 
   const supabase = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
