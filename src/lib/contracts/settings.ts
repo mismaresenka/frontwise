@@ -12,3 +12,35 @@ export type SettingsResponse = z.infer<typeof settingsResponse>;
 
 /** Model ids look like OpenRouter's: provider/model, e.g. x-ai/grok-4.3. */
 export const modelId = z.string().regex(/^[\w.-]+\/[\w.:-]+$/, "Use the provider/model form, e.g. x-ai/grok-4.3");
+
+const requiredNumber = (schema: z.ZodNumber) => z.string().trim().min(1, "Required").pipe(z.coerce.number<string>().pipe(schema));
+
+/** The dashboard Settings form. */
+export const settingsForm = z.object({
+  assistantPaused: z.boolean(),
+  dailySendLimit: requiredNumber(z.number().int("Use a whole number").min(0).max(10_000)),
+  dailySpendCapUsd: requiredNumber(z.number().min(0).max(1_000)),
+  models: z.partialRecord(z.enum(MODEL_JOBS), modelId),
+});
+export type SettingsFormValues = z.infer<typeof settingsForm>;
+
+/** Parses the Settings form; errors are keyed by field name (e.g. "model.inbox_agent"). Empty model = unset. */
+export function parseSettingsForm(
+  formData: FormData,
+): { ok: true; data: SettingsFormValues } | { ok: false; errors: Record<string, string> } {
+  const text = (key: string) => String(formData.get(key) ?? "").trim();
+  const models = Object.fromEntries(MODEL_JOBS.map((job) => [job, text(`model.${job}`)]).filter(([, v]) => v));
+  const result = settingsForm.safeParse({
+    assistantPaused: formData.get("assistantPaused") === "on",
+    dailySendLimit: text("dailySendLimit"),
+    dailySpendCapUsd: text("dailySpendCapUsd"),
+    models,
+  });
+  if (result.success) return { ok: true, data: result.data };
+  const errors: Record<string, string> = {};
+  for (const issue of result.error.issues) {
+    const key = issue.path[0] === "models" ? `model.${String(issue.path[1])}` : String(issue.path[0]);
+    errors[key] ??= issue.message;
+  }
+  return { ok: false, errors };
+}
