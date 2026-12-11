@@ -1,6 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { env } from "@/env";
+
+/** Server actions are public endpoints: each one checks the owner session itself, not just the proxy. */
+export async function requireOwner() {
+  const { data } = await (await createClient()).auth.getClaims();
+  if (!data?.claims) redirect("/login");
+  return data.claims;
+}
 
 // Create a new client per request; never share one across requests.
 export async function createClient() {
