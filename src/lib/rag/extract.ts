@@ -12,11 +12,15 @@ export const sourceTypeOf = (fileName: string): SourceType | undefined =>
 export async function extractText(bytes: Uint8Array, type: SourceType, title: string): Promise<string> {
   if (type === "pdf") {
     const { text } = await extractPdfText(bytes, { mergePages: true });
-    return String(text);
+    return pdfHeadings(String(text));
   }
   const text = new TextDecoder().decode(bytes).replace(/^﻿/, "");
   return type === "csv" ? csvToText(text, title) : text;
 }
+
+/** PDFs lose their heading styles: a short numbered line ("3. Freezing a membership") becomes a heading. */
+export const pdfHeadings = (text: string) =>
+  text.replace(/^(\d{1,2}(?:\.\d{1,2})*\.?\s+[A-Z][^\n.]{0,60})$/gm, "\n## $1\n");
 
 /** Each CSV row becomes "column: value" lines under its own heading, so a row is findable on its own. */
 export function csvToText(csv: string, title: string): string {

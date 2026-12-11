@@ -1,3 +1,4 @@
 # LF everywhere so Windows checkouts, the MacBook and Linux containers see identical files.
 * text=auto eol=lf
 *.ico binary
+*.pdf binary

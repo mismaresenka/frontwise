@@ -44,3 +44,9 @@ describe("CSV", () => {
 it("maps file extensions to source types", () => {
   expect([sourceTypeOf("a.PDF"), sourceTypeOf("b.markdown"), sourceTypeOf("c.docx")]).toEqual(["pdf", "md", undefined]);
 });
+
+it("turns short numbered PDF lines into headings, but not numbered sentences", async () => {
+  const { pdfHeadings } = await import("./extract");
+  const text = pdfHeadings("Intro line\n3. Freezing a membership\nYou can freeze for 2 months.\n4. Prices go up by 5.5% yearly.");
+  expect(chunkText(text, "Terms").map((c) => c.headingPath)).toEqual(["", "3. Freezing a membership"]);
+});
