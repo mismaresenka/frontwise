@@ -7,16 +7,17 @@ Frontwise has two sides that share one core (see BUILD_PLAN.md §1):
 
 n8n calls Next.js tool endpoints under `/api/internal/*`; Next.js and the worker call n8n webhooks. Contracts live in [CONTRACTS.md](CONTRACTS.md).
 
-## What exists after Phase 2
+## What exists after Phase 3
 
 ```
 Browser ──► src/proxy.ts (refresh Supabase session, redirect signed-out users to /login)
               │
               ├─► (auth)/login        server action → Supabase Auth (email + password)
-              └─► (dashboard)/*       Settings, Runs (list, detail, Retry) and Knowledge (upload, search) work
+              └─► (dashboard)/*       Inbox (list, email detail), Approvals, Tasks, Knowledge, Runs and Settings work
 
 n8n ──► /api/internal/*                secret header, zod, request id, consistent errors (src/lib/internal-api.ts)
-          emails · runs · settings · notify · alerts · prompts/:name · tools/knowledge-search
+          emails · emails/:id · tools/knowledge-search · tools/check-draft · drafts · approvals · approvals/pending
+          sent · follow-ups/due · follow-ups/:id · tasks · events · runs · settings · notify · alerts · prompts/:name
           notify and alerts queue pg-boss jobs (telegram.send, alerts.notify) for the worker
 
 worker (src/worker)                   placeholder process; pg-boss and Telegram arrive in Phase 4
@@ -39,4 +40,12 @@ Postgres (local Supabase)
 upload ─► storage/documents/… ─► extract ─► chunk ─► Ollama /api/embed ─► document_chunks (vector + tsvector)
 query  ─► Ollama (search_query:) ─┬─► HNSW cosine top 20 ─┐
                                   └─► full-text top 20 ───┴─► RRF ─► superseded × 0.5 ─► results
+```
+- **Safety checks:** `src/lib/safety/`. Seven pure rules (recipient, attachments, grounded facts, links, shape, banned phrases, category), then a model review from a different provider (`google/gemini-3.1-flash-lite` by default), which fails closed ([D23](DECISIONS.md), [D24](DECISIONS.md)).
+
+```
+W1: emails ─► emails/:id ─► tools/check-draft ─┬─ pass ─► (Gmail draft) ─► drafts ─► approvals ─► owner approves
+                                               └─ fail ─► draft held, owner notified          │
+W2: send-approved-draft ◄──────────────────────────────────────────────────────────────────────┘
+    ─► settings (paused? limit?) ─► (Gmail send) ─► sent ─► follow-up due in N days ─► W6
 ```

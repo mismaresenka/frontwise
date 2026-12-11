@@ -1,0 +1,95 @@
+# The inbox flow as n8n W1 and W2 call it. Run top to bottom, copying ids into the variables.
+# VS Code REST Client or JetBrains HTTP Client; the secret comes from .env. Start `pnpm dev` first.
+# check-draft calls the real safety reviewer through OpenRouter (needs OPENROUTER_API_KEY; about $0.0005).
+
+@base = http://localhost:3000/api/internal
+@secret = {{$dotenv INTERNAL_API_SECRET}}
+
+### 1. W1: register the email (copy emailId below)
+POST {{base}}/emails
+x-internal-secret: {{secret}}
+content-type: application/json
+
+{
+  "businessSlug": "voltline-fitness",
+  "gmailMessageId": "demo-inbox-001",
+  "gmailThreadId": "demo-thread-001",
+  "fromEmail": "ana@example.com",
+  "fromName": "Ana",
+  "subject": "Trial class on Saturday?",
+  "bodyText": "Hi! Can I try a class this Saturday morning?",
+  "receivedAt": "2026-12-11T01:00:00Z",
+  "source": "test"
+}
+
+###
+@emailId = replace-with-emailId
+
+### 2. W1: save the agent's classification
+PATCH {{base}}/emails/{{emailId}}
+x-internal-secret: {{secret}}
+content-type: application/json
+
+{ "category": "booking", "urgency": "normal", "needsReply": true, "summary": "Wants a Saturday trial class.", "confidence": 0.9 }
+
+### 3. Find a chunk to cite (copy a chunkId below)
+POST {{base}}/tools/knowledge-search
+x-internal-secret: {{secret}}
+content-type: application/json
+
+{ "businessSlug": "voltline-fitness", "query": "trial class Saturday", "limit": 3 }
+
+###
+@chunkId = replace-with-chunkId
+
+### 4. W1: safety check (records draft v1; copy draftId below). Try a made-up price to see it held.
+POST {{base}}/tools/check-draft
+x-internal-secret: {{secret}}
+content-type: application/json
+
+{
+  "emailId": "{{emailId}}",
+  "body": "Hey Ana, trial classes run Saturdays at 8am and 10am. Want me to book you in?\n\nCheers,\nThe Voltline Fitness team\nOpen late. Show up strong.\nvoltlinefitness.test",
+  "citations": [{ "chunkId": "{{chunkId}}", "quote": "8am Trial class" }],
+  "model": "x-ai/grok-4.3",
+  "to": ["ana@example.com"]
+}
+
+###
+@draftId = replace-with-draftId
+
+### 5. W1: the draft is saved in Gmail
+POST {{base}}/drafts
+x-internal-secret: {{secret}}
+content-type: application/json
+
+{ "draftId": "{{draftId}}", "gmailDraftId": "r-demo-001" }
+
+### 6. W1: ask the owner (the email is now awaiting_approval; approve it on the Approvals page)
+POST {{base}}/approvals
+x-internal-secret: {{secret}}
+content-type: application/json
+
+{ "draftId": "{{draftId}}" }
+
+### 7. W5: pending approvals for the briefing
+GET {{base}}/approvals/pending
+x-internal-secret: {{secret}}
+
+### 8. W2: after approving, record the send (schedules the follow-up)
+POST {{base}}/sent
+x-internal-secret: {{secret}}
+content-type: application/json
+
+{ "draftId": "{{draftId}}", "gmailMessageId": "gm-demo-001" }
+
+### 9. W6: follow-ups due now
+GET {{base}}/follow-ups/due
+x-internal-secret: {{secret}}
+
+### 10. W4/W6: mirror a Google Task
+POST {{base}}/tasks
+x-internal-secret: {{secret}}
+content-type: application/json
+
+{ "businessSlug": "voltline-fitness", "googleTaskId": "gt-demo-001", "title": "Confirm Ana's trial class", "sourceEmailId": "{{emailId}}" }

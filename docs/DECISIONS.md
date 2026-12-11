@@ -107,3 +107,22 @@ One entry per notable decision: context, options, choice, why. Newest last.
 ## D22. Hybrid search details (2026-12-11)
 - **Choice:** the top 20 by cosine distance (HNSW) and the top 20 by full-text rank, merged with reciprocal rank fusion (k = 60). Full-text terms are OR'd (`plainto_tsquery` with `&` turned into `|`), because a customer question rarely contains every word of the answer. The document title is embedded with each chunk. `nomic-embed-text` gets its `search_document:` and `search_query:` prefixes.
 - **Why:** each method catches what the other misses (exact prices and names versus paraphrases), and RRF needs no score calibration.
+
+## D23. Cheap Gemini reviewer; drafting fallback moves to Claude Haiku (2026-12-11)
+- **Context:** the owner asked for cheaper Gemini models. BUILD_PLAN §8 needs the reviewer to come from a different provider than whichever model drafted, and the Phase 2 drafting fallback was Gemini.
+- **Options:** a Gemini reviewer with a non-Google drafting fallback; all Gemini with a backup reviewer for Google drafts; another split.
+- **Choice:** the safety review uses `google/gemini-3.1-flash-lite` ($0.25 / $1.50 per 1M tokens) with no fallback, and the drafting fallback becomes `anthropic/claude-haiku-5.5` ($0.10 / $0.50), cheaper than the old one. Prices were checked in OpenRouter's model list on 2026-12-11. The seed upgrades an existing `app_settings` row only where the value is missing or a retired default.
+- **Why:** the reviewer can never share the drafter's provider. At runtime, check-draft also refuses a same-provider reviewer (`aiCall`'s `canUse`) and holds the draft, in case a setting changes later.
+
+## D24. check-draft records the draft; the review runs only when every rule passes (2026-12-11)
+- **Context:** in W1, the safety check comes before the Gmail draft exists, and the review is the only step that costs money.
+- **Choice:** `/tools/check-draft` stores each checked draft as a new version (older ones become `superseded`) with its full result. `/drafts` only attaches the Gmail draft id afterwards. The model review is skipped (`review.verdict: "skipped"`) when any rule already failed. The review fails closed.
+- **Why:** n8n can't send a draft whose check result it made up, every version and its reasons stay visible, and no money is spent on drafts that are held anyway.
+
+## D25. One approve path, guarded against double decisions (2026-12-11)
+- **Choice:** `approveDraft()` and `rejectDraft()` in `src/lib/inbox/approve.ts` serve the dashboard now and Telegram in Phase 4. Approve checks the pause switch and the daily send limit (today's `sent_messages` in the business timezone) before deciding. The decision is an `UPDATE … WHERE status = 'awaiting_approval'`, so a double click, or Telegram and the dashboard at once, decides only once. The paused 423 covers `check-draft`, `approvals` and Approve. `sent`, `tasks`, `events` and `follow-ups` record what already happened, so they're never paused.
+- **Why:** one place enforces the limits, and races can't send twice.
+
+## D26. n8n runs in Compose behind a profile (2026-12-11)
+- **Choice:** `n8nio/n8n:3.6.2` (pinned), port 5678, a persistent volume, timezone Asia/Manila, profile `n8n` (`pnpm n8n:up` / `pnpm n8n:down`).
+- **Why:** `pnpm dev:up` stays light, and n8n starts only when the workflows are being built or demoed.
