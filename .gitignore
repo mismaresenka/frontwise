@@ -28,3 +28,6 @@ supabase/.temp
 # claude code local state
 .claude/worktrees/
 .claude/settings.local.json
+
+# Uploaded knowledge documents (local only)
+/storage/
