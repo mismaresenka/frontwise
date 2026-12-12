@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const appSchema = z.object({
+const baseSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_BASE_URL: z.url(),
   // Read by scripts/compose.mjs, not the app; listed here so every variable lives in one place.
@@ -22,13 +22,29 @@ const appSchema = z.object({
   EMBEDDINGS_MODEL: z.string().min(1).default("nomic-embed-text"),
   // Must match the vector(768) column in document_chunks.
   EMBEDDINGS_DIM: z.coerce.number().pipe(z.literal(768, "must be 768 (the document_chunks.embedding column size)")).default(768),
+  // Telegram bot (worker only). Unset: the worker runs without the bot and Telegram jobs wait in the queue.
+  TELEGRAM_BOT_TOKEN: z.string().regex(/^\d+:[\w-]{30,}$/, "must look like 123456789:AA… (from @BotFather)").optional(),
+  // The only chat the bot answers: your own user id (a number; groups are negative).
+  TELEGRAM_OWNER_CHAT_ID: z.string().regex(/^-?\d+$/, "must be a numeric chat id").optional(),
 });
 
+// Zod can't extend a refined object, so the shared rule is applied to each final schema.
+const telegramPair = <T extends { TELEGRAM_BOT_TOKEN?: string; TELEGRAM_OWNER_CHAT_ID?: string }>(e: T) =>
+  !e.TELEGRAM_BOT_TOKEN === !e.TELEGRAM_OWNER_CHAT_ID;
+const telegramPairIssue = {
+  message: "set both TELEGRAM_BOT_TOKEN and TELEGRAM_OWNER_CHAT_ID, or neither",
+  path: ["TELEGRAM_OWNER_CHAT_ID"],
+};
+
+const appSchema = baseSchema.refine(telegramPair, telegramPairIssue);
+
 // Only the seed script needs these, so the app doesn't require them at runtime.
-const seedSchema = appSchema.extend({
-  OWNER_EMAIL: z.email(),
-  OWNER_PASSWORD: z.string().min(8, "must be at least 8 characters"),
-});
+const seedSchema = baseSchema
+  .extend({
+    OWNER_EMAIL: z.email(),
+    OWNER_PASSWORD: z.string().min(8, "must be at least 8 characters"),
+  })
+  .refine(telegramPair, telegramPairIssue);
 
 function parse<T extends z.ZodType>(schema: T, source: Record<string, string | undefined>): z.infer<T> {
   const result = schema.safeParse(source);

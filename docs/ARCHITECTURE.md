@@ -7,7 +7,7 @@ Frontwise has two sides that share one core (see BUILD_PLAN.md §1):
 
 n8n calls Next.js tool endpoints under `/api/internal/*`; Next.js and the worker call n8n webhooks. Contracts live in [CONTRACTS.md](CONTRACTS.md).
 
-## What exists after Phase 3
+## What exists after Phase 4
 
 ```
 Browser ──► src/proxy.ts (refresh Supabase session, redirect signed-out users to /login)
@@ -18,12 +18,17 @@ Browser ──► src/proxy.ts (refresh Supabase session, redirect signed-out us
 n8n ──► /api/internal/*                secret header, zod, request id, consistent errors (src/lib/internal-api.ts)
           emails · emails/:id · tools/knowledge-search · tools/check-draft · drafts · approvals · approvals/pending
           sent · follow-ups/due · follow-ups/:id · tasks · events · runs · settings · notify · alerts · prompts/:name
-          notify and alerts queue pg-boss jobs (telegram.send, alerts.notify) for the worker
+          notify, alerts and approvals queue pg-boss jobs for the worker
 
-worker (src/worker)                   placeholder process; pg-boss and Telegram arrive in Phase 4
+worker (src/worker)                   pg-boss consumers + the owner's Telegram bot (grammY, long polling)
+  telegram.send     approval message · notify text · decision update      ──► Telegram Bot API
+  approval.decided  approve ─► n8n send-approved-draft (W2), then decision update
+  alerts.notify     stored alert ─► Telegram, sets delivered_at
+  bot               buttons ─► approveDraft / rejectDraft / requestRevision ─► revise-draft (W3)
+                    free text ─► assistant-command (W4) · /status /pause /resume
 
 Postgres (local Supabase)
-  every BUILD_PLAN §5 table except Phase 6 and 8, Drizzle schema in src/lib/db/schema.ts, RLS on
+  every BUILD_PLAN §5 table except Phase 6 and 8, plus telegram_updates; Drizzle schema in src/lib/db/schema.ts, RLS on
   pgboss.*                            job queue tables (pg-boss)
 ```
 
@@ -48,4 +53,16 @@ W1: emails ─► emails/:id ─► tools/check-draft ─┬─ pass ─► (Gma
                                                └─ fail ─► draft held, owner notified          │
 W2: send-approved-draft ◄──────────────────────────────────────────────────────────────────────┘
     ─► settings (paused? limit?) ─► (Gmail send) ─► sent ─► follow-up due in N days ─► W6
+```
+
+- **Worker:** `src/worker/index.ts` runs one pg-boss instance (supervision and scheduling on; Next.js only sends) and consumes `telegram.send`, `approval.decided` and `alerts.notify`, each with up to 5 retries and exponential backoff. Every job is parsed with its zod schema (`src/lib/contracts/jobs.ts`); a malformed one is logged and dropped. Every handler is safe to run twice ([D30](DECISIONS.md)).
+- **Telegram bot:** `src/worker/telegram/`. grammY with long polling, so no public URL is needed. Only `TELEGRAM_OWNER_CHAT_ID` is answered, and each `update_id` is stored in `telegram_updates` so a redelivered update is skipped. Without the Telegram variables the worker runs without the bot, and Telegram jobs wait in the queue ([D29](DECISIONS.md)).
+
+```
+W1 ─► approvals ─► telegram.send ─► 📨 draft  [Approve] [Edit] [Reject]
+                                       │ Approve ─► approveDraft ─► approval.decided ─► W2 send-approved-draft (retried)
+                                       │ Reject  ─► rejectDraft  ─► approval.decided ─► (message updated)
+                                       └ Edit    ─► "What should I change?" (force reply) ─► reply ─► revise-draft (W3)
+                                                    ─► new version ─► approvals ─► a new approval message
+dashboard Approve/Reject ─► the same functions; the Telegram message is updated by a decision_update job
 ```
