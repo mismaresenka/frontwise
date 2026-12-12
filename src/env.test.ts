@@ -33,6 +33,16 @@ describe("env", () => {
     expect(() => parseAppEnv({ ...valid, EMBEDDINGS_DIM: "1024" })).toThrow(/EMBEDDINGS_DIM/);
   });
 
+  it("takes the Telegram variables as a pair and checks their shape", () => {
+    const token = "123456789:AAH" + "x".repeat(32);
+    expect(parseAppEnv({ ...valid, TELEGRAM_BOT_TOKEN: token, TELEGRAM_OWNER_CHAT_ID: "987654321" })).toMatchObject({
+      TELEGRAM_OWNER_CHAT_ID: "987654321",
+    });
+    expect(() => parseAppEnv({ ...valid, TELEGRAM_BOT_TOKEN: token })).toThrow(/TELEGRAM_OWNER_CHAT_ID/);
+    expect(() => parseAppEnv({ ...valid, TELEGRAM_BOT_TOKEN: "replace-me", TELEGRAM_OWNER_CHAT_ID: "1" })).toThrow(/TELEGRAM_BOT_TOKEN/);
+    expect(() => parseAppEnv({ ...valid, TELEGRAM_BOT_TOKEN: token, TELEGRAM_OWNER_CHAT_ID: "@me" })).toThrow(/numeric/);
+  });
+
   it("rejects an unknown container engine", () => {
     expect(() => parseAppEnv({ ...valid, CONTAINER_ENGINE: "lxc" })).toThrow(/CONTAINER_ENGINE/);
   });

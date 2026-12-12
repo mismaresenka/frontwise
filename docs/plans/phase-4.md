@@ -1,6 +1,6 @@
 # Phase 4: Worker and Telegram bot
 
-Branch: `phase-4-worker-telegram` · Status: **waiting for approval** (Q1, Q2)
+Branch: `phase-4-worker-telegram` · Status: **approved 2026-12-13** ("approved, go with your recommendations"): Q1 A, Q2 A
 
 ## Goal
 

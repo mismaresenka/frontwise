@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   customType,
   date,
@@ -228,6 +229,8 @@ export const approvals = pgTable("approvals", {
     .references(() => drafts.id, { onDelete: "cascade" }),
   telegramChatId: text("telegram_chat_id"),
   telegramMessageId: text("telegram_message_id"),
+  // The bot's "What should I change?" message; the owner's reply to it carries the revision instructions.
+  editPromptMessageId: text("edit_prompt_message_id"),
   decision: approvalDecision("decision"),
   decidedAt: ts("decided_at"),
   ...timestamps(),
@@ -291,6 +294,13 @@ export const runs = pgTable(
   },
   (t) => [index("runs_created_idx").on(t.createdAt), index("runs_kind_status_idx").on(t.kind, t.status)],
 ).enableRLS();
+
+// Telegram updates the bot has handled, so a redelivered update_id is skipped.
+export const telegramUpdates = pgTable("telegram_updates", {
+  id: id(),
+  updateId: bigint("update_id", { mode: "number" }).notNull().unique(),
+  ...timestamps(),
+}).enableRLS();
 
 export const alerts = pgTable("alerts", {
   id: id(),
