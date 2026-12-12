@@ -216,7 +216,7 @@ describe("approve, send and follow up (W2, W6)", () => {
 
   it("approves once, records the send and schedules the follow-up", async () => {
     const { emailId, draftId } = await awaitingDraft();
-    expect(await approveDraft(draftId)).toEqual({ ok: true, message: "Approved. Sending it through n8n." });
+    expect(await approveDraft(draftId)).toEqual({ ok: true, message: expect.stringContaining("mocked") });
     // The send itself is a worker job (approval.decided), so a brief n8n outage is retried.
     const [job] = await sql<{ data: { draftId: string; decision: string } }[]>`select data from pgboss.job where name = 'approval.decided' and data->>'draftId' = ${draftId}`;
     expect(job?.data).toMatchObject({ draftId, decision: "approve" });

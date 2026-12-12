@@ -3,6 +3,7 @@ import { db } from "@/lib/db/client";
 import { approvals, drafts, inboundEmails, sentMessages } from "@/lib/db/schema";
 import { getDisplayTimezone } from "@/lib/format";
 import { logger } from "@/lib/logger";
+import { n8nConfigured } from "@/lib/n8n/client";
 import { enqueue, QUEUES } from "@/lib/queue";
 import { getSettings } from "@/lib/settings";
 
@@ -36,7 +37,10 @@ export async function approveDraft(draftId: string, via: Via = {}): Promise<Deci
 
   const decided = await decide(draftId, "approve", "approved", via);
   if (!decided) return NOT_AWAITING;
-  return queueDecision(decided.approvalId, draftId, "approve", "Approved. Sending it through n8n.");
+  const message = n8nConfigured()
+    ? "Approved. Sending it through n8n."
+    : "Approved. n8n isn't set up yet, so nothing will be sent (mocked).";
+  return queueDecision(decided.approvalId, draftId, "approve", message);
 }
 
 /** Reject a draft: records the decision; the email stays in the dashboard. */

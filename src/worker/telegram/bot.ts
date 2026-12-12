@@ -7,7 +7,7 @@ import { approveDraft, rejectDraft } from "@/lib/inbox/approve";
 import { findPendingApproval, requestRevision } from "@/lib/inbox/revise";
 import { assistantStatus } from "@/lib/inbox/status";
 import { logger } from "@/lib/logger";
-import { callWebhook } from "@/lib/n8n/client";
+import { callWebhook, n8nConfigured } from "@/lib/n8n/client";
 import { updateSettings } from "@/lib/settings";
 import { loadApproval } from "./approval-data";
 import { showDecision } from "./edit-message";
@@ -19,6 +19,8 @@ export type BotDeps = {
   ownerChatId: string;
   /** n8n webhooks; tests pass a fake. */
   webhook?: typeof callWebhook;
+  /** Whether n8n is configured (N8N_BASE_URL); tests set it. */
+  n8nReady?: boolean;
 };
 
 const assistantReply = z.object({ reply: z.string().min(1) });
@@ -27,7 +29,7 @@ const assistantReply = z.object({ reply: z.string().min(1) });
  * The owner's bot. Only TELEGRAM_OWNER_CHAT_ID is answered; each update_id is handled once. Pass `botInfo` in
  * config to skip the getMe call (tests do).
  */
-export function createBot(token: string, { ownerChatId, webhook = callWebhook }: BotDeps, config?: BotConfig<Context>) {
+export function createBot(token: string, { ownerChatId, webhook = callWebhook, n8nReady = n8nConfigured() }: BotDeps, config?: BotConfig<Context>) {
   const bot = new Bot(token, config);
 
   // 1. Owner only: everyone else is ignored and logged.
@@ -130,7 +132,7 @@ export function createBot(token: string, { ownerChatId, webhook = callWebhook }:
         .from(approvals)
         .where(eq(approvals.editPromptMessageId, String(replyTo)));
       if (approval) {
-        const result = await requestRevision(approval.id, text, { telegramChatId: String(ctx.chat.id) }, webhook);
+        const result = await requestRevision(approval.id, text, { telegramChatId: String(ctx.chat.id) }, { webhook, n8nReady });
         await ctx.reply(result.message);
         if (result.ok) {
           const decided = await loadApproval(approval.id);

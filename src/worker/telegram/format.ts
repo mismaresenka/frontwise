@@ -47,7 +47,7 @@ export type ApprovalView = {
 };
 
 const OUTCOME = {
-  approve: "✅ <b>Approved</b>: sending it through n8n.",
+  approve: "✅ <b>Approved</b>",
   reject: "❌ <b>Rejected</b>: the email stays in the dashboard.",
   edit: "✏️ <b>Edit requested</b>: a revised draft will follow.",
 } as const;

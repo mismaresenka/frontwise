@@ -2,7 +2,7 @@ import { and, eq, isNull, TransactionRollbackError } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { approvals, drafts, inboundEmails } from "@/lib/db/schema";
 import { logger } from "@/lib/logger";
-import { callWebhook } from "@/lib/n8n/client";
+import { callWebhook, n8nConfigured } from "@/lib/n8n/client";
 import { getSettings } from "@/lib/settings";
 
 export type RevisionResult = { ok: boolean; message: string };
@@ -28,8 +28,12 @@ export async function requestRevision(
   approvalId: string,
   instructions: string,
   via: { telegramChatId?: string } = {},
-  webhook = callWebhook,
+  { webhook = callWebhook, n8nReady = n8nConfigured() }: { webhook?: typeof callWebhook; n8nReady?: boolean } = {},
 ): Promise<RevisionResult> {
+  // Without n8n no revision can come back, so nothing is recorded and the draft stays approvable.
+  if (!n8nReady) {
+    return { ok: false, message: "n8n isn't set up yet, so drafts can't be revised (mocked). Nothing changed: approve or reject it instead." };
+  }
   if ((await getSettings()).assistantPaused) {
     return {
       ok: false,
@@ -71,16 +75,14 @@ export async function requestRevision(
     };
 
   try {
-    const result = await webhook("revise-draft", {
+    await webhook("revise-draft", {
       draftId: decided.id,
       emailId: decided.emailId,
       instructions,
     });
     return {
       ok: true,
-      message: result.mocked
-        ? "Got it. n8n isn't set up yet, so the revision was mocked and no new draft will arrive."
-        : "Got it. Revising the draft; the new version will arrive here for approval.",
+      message: "Got it. Revising the draft; the new version will arrive here for approval.",
     };
   } catch (err) {
     logger.error({ err, draftId: decided.id }, "revise-draft webhook failed");

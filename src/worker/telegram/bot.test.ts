@@ -39,7 +39,7 @@ beforeEach(async () => {
   n8nCalls = [];
   n8nAnswer = { mocked: false, data: { ok: true } };
   tg = fakeTelegram();
-  bot = createBot("123:test-token", { ownerChatId: OWNER, webhook }, tg.config);
+  bot = createBot("123:test-token", { ownerChatId: OWNER, webhook, n8nReady: true }, tg.config);
   bot.api.config.use(tg.transformer);
 });
 
@@ -97,8 +97,9 @@ describe("Approve", () => {
       telegramChatId: OWNER,
     });
     expect((await db.select().from(drafts).where(eq(drafts.id, draft.id)))[0]!.status).toBe("approved");
+    // Tests run without N8N_BASE_URL, so the owner is told nothing will really be sent.
     expect(tg.sent("answerCallbackQuery")[0]).toMatchObject({
-      text: "Approved. Sending it through n8n.",
+      text: "Approved. n8n isn't set up yet, so nothing will be sent (mocked).",
       show_alert: false,
     });
     const edit = tg.sent("editMessageText")[0]!;
@@ -253,6 +254,21 @@ describe("Edit", () => {
     await bot.handleUpdate(textUpdate("Also mention parking.", { replyTo: 501 }));
     expect(n8nCalls).toHaveLength(1);
     expect(tg.sent("sendMessage").at(-1)!.text).toBe("This draft is no longer waiting for approval.");
+  });
+
+  it("refuses to revise without n8n and changes nothing", async () => {
+    bot = createBot("123:test-token", { ownerChatId: OWNER, webhook, n8nReady: false }, tg.config);
+    bot.api.config.use(tg.transformer);
+    const { draft, approval, email, messageId } = await delivered();
+    await bot.handleUpdate(callbackUpdate(`ed:${approval.id}`, { messageId }));
+    await bot.handleUpdate(textUpdate("Shorter please.", { replyTo: 501 }));
+
+    expect(n8nCalls).toEqual([]);
+    expect(tg.sent("sendMessage").at(-1)!.text).toContain("n8n isn't set up yet");
+    expect(tg.sent("editMessageText")).toHaveLength(0); // the buttons stay
+    expect((await db.select().from(approvals).where(eq(approvals.id, approval.id)))[0]!.decision).toBeNull();
+    expect((await db.select().from(drafts).where(eq(drafts.id, draft.id)))[0]!.revisionInstructions).toBeNull();
+    expect((await db.select().from(inboundEmails).where(eq(inboundEmails.id, email.id)))[0]!.status).toBe("awaiting_approval");
   });
 
   it("refuses to revise while paused", async () => {

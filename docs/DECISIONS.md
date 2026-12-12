@@ -136,7 +136,7 @@ One entry per notable decision: context, options, choice, why. Newest last.
 ## D28. Edit instructions come as a reply to the bot's question (force reply) (2026-12-13)
 - **Context:** after Edit, the bot needs to know which draft the owner's next message belongs to.
 - **Options:** a force-reply question whose message id is stored on the approval; "the next message is the instructions", stored per chat.
-- **Choice:** force reply. `approvals.edit_prompt_message_id` stores the question's id; a reply to it becomes the instructions, and any other text goes to `assistant-command`. While n8n W3 revises, the old draft stays `awaiting_approval` (the dashboard can still approve it); W3's new version supersedes it. `revise-draft` is called once from the bot, not from a retried job, because W3 isn't idempotent. Approved by the owner (Phase 4 Q2).
+- **Choice:** force reply. `approvals.edit_prompt_message_id` stores the question's id; a reply to it becomes the instructions, and any other text goes to `assistant-command`. While n8n W3 revises, the old draft stays `awaiting_approval` (the dashboard can still approve it); W3's new version supersedes it. `revise-draft` is called once from the bot, not from a retried job, because W3 isn't idempotent. While n8n isn't configured, Edit is refused and nothing changes (no revision could come back), and Approve says the send is mocked. Approved by the owner (Phase 4 Q2).
 - **Why:** it survives a worker restart, stays unambiguous with several drafts open, and a command can't be mistaken for instructions.
 
 ## D29. The Telegram variables are optional (2026-12-13)

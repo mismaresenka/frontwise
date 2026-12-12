@@ -10,6 +10,9 @@ export type N8nWebhook =
   | "retry-run"
   | "chat-ended";
 
+/** False while N8N_BASE_URL is unset: every webhook call is then mocked. */
+export const n8nConfigured = () => Boolean(env.N8N_BASE_URL);
+
 export type WebhookResult = { mocked: true } | { mocked: false; data: unknown };
 
 /**
