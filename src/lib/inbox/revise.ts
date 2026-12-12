@@ -1,0 +1,92 @@
+import { and, eq, isNull, TransactionRollbackError } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { approvals, drafts, inboundEmails } from "@/lib/db/schema";
+import { logger } from "@/lib/logger";
+import { callWebhook } from "@/lib/n8n/client";
+import { getSettings } from "@/lib/settings";
+
+export type RevisionResult = { ok: boolean; message: string };
+
+/** A pending approval whose draft still waits for a decision, or null. */
+export async function findPendingApproval(approvalId: string) {
+  const [row] = await db
+    .select({ approval: approvals, draft: drafts })
+    .from(approvals)
+    .innerJoin(drafts, eq(drafts.id, approvals.draftId))
+    .where(and(eq(approvals.id, approvalId), isNull(approvals.decision), eq(drafts.status, "awaiting_approval")));
+  return row ?? null;
+}
+
+/**
+ * The owner asked for changes: records the "edit" decision and the instructions, moves the email to drafting,
+ * then asks n8n (W3) to revise. W3 records the new version (the old one becomes superseded) and requests a new
+ * approval. The old draft stays awaiting_approval, so the dashboard can still approve it if W3 fails.
+ *
+ * Called once from the bot, not from a retried job: W3 isn't idempotent, so a retry could create two revisions.
+ */
+export async function requestRevision(
+  approvalId: string,
+  instructions: string,
+  via: { telegramChatId?: string } = {},
+  webhook = callWebhook,
+): Promise<RevisionResult> {
+  if ((await getSettings()).assistantPaused) {
+    return {
+      ok: false,
+      message: "The assistant is paused, so drafts can't be revised. Send /resume first.",
+    };
+  }
+  const decided = await db
+    .transaction(async (tx) => {
+      const [approval] = await tx
+        .update(approvals)
+        .set({
+          decision: "edit",
+          decidedAt: new Date(),
+          telegramChatId: via.telegramChatId,
+        })
+        .where(and(eq(approvals.id, approvalId), isNull(approvals.decision)))
+        .returning();
+      if (!approval) return null;
+      const [draft] = await tx
+        .update(drafts)
+        .set({ revisionInstructions: instructions })
+        .where(and(eq(drafts.id, approval.draftId), eq(drafts.status, "awaiting_approval")))
+        .returning();
+      if (!draft) {
+        tx.rollback(); // decided elsewhere in the meantime: leave the approval as it was
+        return null;
+      }
+      await tx.update(inboundEmails).set({ status: "drafting" }).where(eq(inboundEmails.id, draft.emailId));
+      return draft;
+    })
+    .catch((err: unknown) => {
+      if (err instanceof TransactionRollbackError) return null;
+      throw err;
+    });
+  if (!decided)
+    return {
+      ok: false,
+      message: "This draft is no longer waiting for approval.",
+    };
+
+  try {
+    const result = await webhook("revise-draft", {
+      draftId: decided.id,
+      emailId: decided.emailId,
+      instructions,
+    });
+    return {
+      ok: true,
+      message: result.mocked
+        ? "Got it. n8n isn't set up yet, so the revision was mocked and no new draft will arrive."
+        : "Got it. Revising the draft; the new version will arrive here for approval.",
+    };
+  } catch (err) {
+    logger.error({ err, draftId: decided.id }, "revise-draft webhook failed");
+    return {
+      ok: false,
+      message: "n8n didn't accept the revision. The old draft can still be approved in the dashboard.",
+    };
+  }
+}
