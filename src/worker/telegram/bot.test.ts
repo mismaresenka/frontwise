@@ -182,6 +182,20 @@ describe("Approve", () => {
   });
 });
 
+describe("an old tap", () => {
+  it("still decides, and Edit still asks, when Telegram refuses to answer the tap", async () => {
+    const first = await delivered();
+    const second = await delivered();
+    tg.failing.add("answerCallbackQuery");
+    await bot.handleUpdate(callbackUpdate(`ap:${first.approval.id}`, { messageId: first.messageId }));
+    expect((await db.select().from(drafts).where(eq(drafts.id, first.draft.id)))[0]!.status).toBe("approved");
+    expect(tg.sent("editMessageText")[0]).toMatchObject({ message_id: first.messageId });
+
+    await bot.handleUpdate(callbackUpdate(`ed:${second.approval.id}`, { messageId: second.messageId }));
+    expect(tg.sent("sendMessage").at(-1)!.text).toContain("What should I change");
+  });
+});
+
 describe("Reject", () => {
   it("records the decision, keeps the email in the dashboard and doesn't call n8n", async () => {
     const { draft, approval, email, messageId } = await delivered();

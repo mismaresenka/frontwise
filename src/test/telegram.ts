@@ -14,9 +14,13 @@ export const STRANGER = "999";
 export function fakeTelegram() {
   const calls: { method: string; payload: Record<string, unknown> }[] = [];
   let nextMessageId = 500;
+  const failing = new Set<string>(); // methods Telegram refuses, e.g. answerCallbackQuery on an old tap
   const transformer: Transformer = async (_prev, method, payload) => {
     const p = payload as Record<string, unknown>;
     calls.push({ method, payload: p });
+    if (failing.has(method)) {
+      return { ok: false, error_code: 400, description: "Bad Request: query is too old and response timeout expired" } as never;
+    }
     const result =
       method === "sendMessage"
         ? {
@@ -37,7 +41,7 @@ export function fakeTelegram() {
     } as NonNullable<BotConfig<Context>["botInfo"]>,
   };
   const sent = (method: string) => calls.filter((c) => c.method === method).map((c) => c.payload);
-  return { calls, transformer, config, sent };
+  return { calls, transformer, config, sent, failing };
 }
 
 let updateId = 1000;

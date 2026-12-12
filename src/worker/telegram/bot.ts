@@ -76,23 +76,22 @@ export function createBot(token: string, { ownerChatId, webhook = callWebhook }:
 
   // Approve, Edit and Reject buttons.
   bot.on("callback_query:data", async (ctx) => {
+    // Telegram refuses answers to old taps (for example, made while the worker was down). That's cosmetic: the
+    // decision itself must still go through.
+    const answer = (other?: Parameters<typeof ctx.answerCallbackQuery>[0]) =>
+      ctx.answerCallbackQuery(other).catch((err: unknown) => log.warn({ err }, "could not answer a button tap"));
     const parsed = parseCallback(ctx.callbackQuery.data);
     const row = parsed && (await loadApproval(parsed.approvalId));
-    if (!parsed || !row)
-      return ctx.answerCallbackQuery({
-        text: "I don't know this draft any more.",
-      });
+    if (!parsed || !row) return answer({ text: "I don't know this draft any more." });
     const chat = { telegramChatId: String(ctx.chat?.id ?? ownerChatId) };
     const stale = async () => {
-      await ctx.answerCallbackQuery({
-        text: "This draft is no longer waiting for approval.",
-      });
+      await answer({ text: "This draft is no longer waiting for approval." });
       await ctx.editMessageReplyMarkup({ reply_markup: { inline_keyboard: [] } }).catch(() => {});
     };
 
     if (parsed.action === "edit") {
       if (!(await findPendingApproval(row.approval.id))) return stale();
-      await ctx.answerCallbackQuery();
+      await answer();
       const prompt = await ctx.reply(
         `What should I change in the reply to "${truncate(row.email.subject, 100)}"? Reply to this message.`,
         {
@@ -113,10 +112,7 @@ export function createBot(token: string, { ownerChatId, webhook = callWebhook }:
       parsed.action === "approve" ? await approveDraft(row.draft.id, chat) : await rejectDraft(row.draft.id, chat);
     if (!result.ok && result.reason === "not_awaiting") return stale();
     // Paused or at the send limit: the buttons stay so the owner can try again later.
-    await ctx.answerCallbackQuery({
-      text: result.message,
-      show_alert: !result.ok,
-    });
+    await answer({ text: result.message, show_alert: !result.ok });
     if (result.ok) {
       const decided = await loadApproval(row.approval.id);
       if (decided) await showDecision(ctx.api, decided);
