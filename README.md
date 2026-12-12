@@ -2,7 +2,7 @@
 
 An AI front desk and inbox assistant for small businesses, demoed with a fictional gym, **Voltline Fitness**. n8n runs the workflows and the inbox agent; this Next.js app owns the dashboard, data, knowledge base, safety checks and the Telegram worker. It runs locally and is shown in a screen recording; it is never deployed.
 
-> Status: Phase 0 (foundation). See [BUILD_PLAN.md](BUILD_PLAN.md) for the full plan, [docs/DECISIONS.md](docs/DECISIONS.md) for decisions and [docs/AI_LOG.md](docs/AI_LOG.md) for the AI mistakes log.
+> Status: Phase 4 (worker and Telegram bot). See [BUILD_PLAN.md](BUILD_PLAN.md) for the full plan, [docs/DECISIONS.md](docs/DECISIONS.md) for decisions and [docs/AI_LOG.md](docs/AI_LOG.md) for the AI mistakes log.
 
 ## Requirements
 
@@ -28,6 +28,7 @@ cp .env.example .env
 pnpm supabase status -o env   # copy ANON_KEY -> NEXT_PUBLIC_SUPABASE_ANON_KEY,
                               #      SERVICE_ROLE_KEY -> SUPABASE_SERVICE_ROLE_KEY
 # then set OWNER_PASSWORD (8+ characters)
+# optional: TELEGRAM_BOT_TOKEN and TELEGRAM_OWNER_CHAT_ID (see "Telegram bot" below)
 
 # 4. Create the tables and seed Voltline Fitness and the owner login
 pnpm db:migrate
@@ -61,6 +62,24 @@ Stop everything with `pnpm dev:down`. To run the app on the host instead of in a
 | `pnpm seed:pdf` | Regenerate the seed membership-terms PDF |
 
 To imitate n8n by hand, open `scripts/http/internal.http` (or `inbox.http` for the whole inbox flow) in VS Code (REST Client) or a JetBrains IDE. It reads `INTERNAL_API_SECRET` from `.env`.
+
+## Telegram bot
+
+The worker runs the owner's bot (long polling, so no public URL or tunnel is needed).
+
+1. In Telegram, message **@BotFather**, send `/newbot`, and put the token in `.env` as `TELEGRAM_BOT_TOKEN`.
+2. Send your new bot any message, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and put `message.chat.id` in `.env` as `TELEGRAM_OWNER_CHAT_ID`.
+3. Start the worker (`pnpm dev:up`, or `pnpm worker` on the host). Send the bot `/status`.
+
+Run **one** worker at a time: two processes polling the same token make Telegram answer 409, and the worker logs it. Without the two variables the worker runs without the bot, and Telegram messages wait in the queue until it's set up.
+
+| In Telegram | What happens |
+| --- | --- |
+| **Approve** / **Reject** on a draft | Same checks as the dashboard (pause switch, daily send limit). Approve queues the send through n8n W2 |
+| **Edit** | The bot asks what to change; reply to that message and n8n W3 writes a new version, which arrives as a new approval |
+| `/status` | Paused or running, today's counts and AI spend |
+| `/pause`, `/resume` | Stop or restart all sending |
+| Any other text | Goes to the assistant (n8n W4), for example "remind me to call Ana at 3pm" |
 
 ## Local services
 

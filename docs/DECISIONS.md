@@ -126,3 +126,24 @@ One entry per notable decision: context, options, choice, why. Newest last.
 ## D26. n8n runs in Compose behind a profile (2026-12-11)
 - **Choice:** `n8nio/n8n:3.6.2` (pinned), port 5678, a persistent volume, timezone Asia/Manila, profile `n8n` (`pnpm n8n:up` / `pnpm n8n:down`).
 - **Why:** `pnpm dev:up` stays light, and n8n starts only when the workflows are being built or demoed.
+
+## D27. Approve sends through a worker job (`approval.decided`) (2026-12-13)
+- **Context:** Approve called n8n W2 inside the click. If n8n was down, the approval stood but nothing retried the send.
+- **Options:** queue the send for both the dashboard and Telegram; queue it for Telegram only; keep calling n8n directly.
+- **Choice:** `approveDraft()` and `rejectDraft()` record the decision, then queue `approval.decided`. The worker calls `send-approved-draft` with pg-boss retries (5, exponential from 5 s), and only while the draft is still `approved`, so a retry after W2 recorded the send does nothing. The same job then queues a `decision_update`, so the Telegram message shows decisions made in the dashboard too. Approved by the owner (Phase 4 Q1).
+- **Why:** a short n8n outage heals by itself, the click answers immediately, and there's one send path to maintain. Marking the run failed after the last retry is Phase 5.
+
+## D28. Edit instructions come as a reply to the bot's question (force reply) (2026-12-13)
+- **Context:** after Edit, the bot needs to know which draft the owner's next message belongs to.
+- **Options:** a force-reply question whose message id is stored on the approval; "the next message is the instructions", stored per chat.
+- **Choice:** force reply. `approvals.edit_prompt_message_id` stores the question's id; a reply to it becomes the instructions, and any other text goes to `assistant-command`. While n8n W3 revises, the old draft stays `awaiting_approval` (the dashboard can still approve it); W3's new version supersedes it. `revise-draft` is called once from the bot, not from a retried job, because W3 isn't idempotent. Approved by the owner (Phase 4 Q2).
+- **Why:** it survives a worker restart, stays unambiguous with several drafts open, and a command can't be mistaken for instructions.
+
+## D29. The Telegram variables are optional (2026-12-13)
+- **Choice:** `TELEGRAM_BOT_TOKEN` and `TELEGRAM_OWNER_CHAT_ID` are optional in `src/env.ts`, but must be set together, and their shape is checked. Without them the worker logs a warning, doesn't start the bot, and doesn't consume `telegram.send` or `alerts.notify`; those jobs wait. `approval.decided` still runs.
+- **Why:** `pnpm build`, CI and the Next.js app don't need a bot, and a fresh clone's `worker` container doesn't crash-loop. Nothing is dropped or reported as sent.
+
+## D30. Telegram messages: HTML for approvals, plain text for n8n text; handled-once everywhere (2026-12-13)
+- **Choice:** approval messages use HTML parse mode, with every piece of email content escaped and the draft cut so the whole message fits in 4096 characters. `/notify` text and assistant replies go out as plain text. Retries can't double-send: an approval message is skipped once `telegram_message_id` is set, and an alert once `delivered_at` is set. Each `update_id` is stored in `telegram_updates`. Polling uses grammY's built-in `bot.start()`; `@grammyjs/runner` and `@grammyjs/auto-retry` aren't needed for one owner.
+- **Why:** email text and model output can't be trusted to be valid markup; MarkdownV2's escaping breaks on ordinary email text. The rest keeps the bot simple and safe to retry.
+

@@ -41,7 +41,7 @@ Reports a run. `action` selects the shape:
 **200:** `{ "paused", "dailySendLimit", "dailySpendCapUsd", "models": { job: modelId }, "fallbackModels": { job: modelId }, "sentToday", "sendLimitReached" }`. W2 checks `paused` and `sendLimitReached` again right before sending. A fallback is used once when the job's model errors.
 
 ### `POST /api/internal/notify` (`notify.ts`)
-Body `{ "text" }` (max 4096). Queues a `telegram.send` job → **202** `{ "ok": true }`. Not paused.
+Body `{ "text" }` (max 4096). Queues a `telegram.send` job (`kind: "notify"`) → **202** `{ "ok": true }`. Not paused. The worker sends the text as plain text (no HTML or Markdown), so format it with line breaks and emoji only.
 
 ### `POST /api/internal/alerts` (`notify.ts`)
 Body `{ "error", "level"? (default error), "workflow"?, "node"?, "executionId"?, "runId"? }`. Stores an alert and queues `alerts.notify` → **202** `{ "ok": true }`. Not paused.
@@ -74,7 +74,7 @@ Attaches the Gmail draft id after n8n saved the checked draft in Gmail.
 - **Body:** `{ "draftId", "gmailDraftId" }` → **200** `{ "draftId", "status" }`. **423** `{ "paused": true, "draftId" }` when paused; the id is saved first, so stop the run without losing it.
 
 ### `POST /api/internal/approvals` (`inbox.ts`)
-Asks the owner to approve: records a pending approval, sets the email to `awaiting_approval`, and queues the Telegram message (delivered by the worker from Phase 4).
+Asks the owner to approve: records a pending approval, sets the email to `awaiting_approval`, and queues the Telegram message with Approve, Edit and Reject buttons (delivered by the worker).
 - **Body:** `{ "draftId" }` → **201** `{ "approvalId" }` (**200** with the same id if already requested).
 - **409** `draft_not_approvable` unless the draft passed its check. **423** when paused.
 
@@ -99,12 +99,24 @@ Mirror what n8n created in Google. Upsert on the Google id, so retries and later
 | Webhook | Payload | Status |
 | --- | --- | --- |
 | `retry-run` | `{ runId, kind, payload }` | Called by the Runs page Retry button. |
-| `send-approved-draft` | `{ draftId, gmailDraftId, threadId }` | Called on Approve (dashboard now, Telegram from Phase 4), after the pause and send-limit checks. |
-| `revise-draft` | `{ draftId, emailId, instructions }` | Telegram Edit (Phase 4). |
-| `assistant-command` | `{ text, chatId }` → `{ reply }` | Telegram free text (Phase 4). |
+| `send-approved-draft` | `{ draftId, gmailDraftId, threadId }` | Called by the worker's `approval.decided` job after Approve (dashboard or Telegram), which checked the pause switch and send limit. **Retried** with backoff on any non-2xx or timeout, so W2 may receive the same draft twice: it must send the existing Gmail draft (never re-create it) and check `GET /settings` first. Gmail deletes a sent draft, so a second send of the same `gmailDraftId` fails instead of sending again. Answer quickly (respond before the Gmail send if needed): the call times out after 15 s. |
+| `revise-draft` | `{ draftId, emailId, instructions }` | Telegram Edit: the owner's reply to "What should I change?". Called once, not retried. W3 records the new version through `/tools/check-draft` (with `revisionInstructions`) and `/approvals`, which sends a new approval message. |
+| `assistant-command` | `{ text, chatId }` → `{ reply }` | Telegram free text. Called once; the bot shows `reply` as plain text (max 4096 characters). Respond within 15 s. |
 | `inbox-process` | email fields and `mode: "test"` | Eval runner (Phase 5). |
 
 Every webhook is mocked (logged, nothing sent) while `N8N_BASE_URL` is unset ([D16](DECISIONS.md)).
+
+## Worker queues (`src/lib/contracts/jobs.ts`)
+
+Internal to Next.js and the worker (n8n never sees them). pg-boss, up to 5 retries with exponential backoff from 5 s.
+
+| Queue | Payload | Sent by |
+| --- | --- | --- |
+| `telegram.send` | `{ kind: "approval", approvalId }` · `{ kind: "notify", text }` · `{ kind: "decision_update", approvalId }` | `/approvals`, `/notify`, `approval.decided` |
+| `approval.decided` | `{ approvalId, draftId, decision: approve\|reject }` | `approveDraft()` and `rejectDraft()` (dashboard and Telegram) |
+| `alerts.notify` | `{ alertId }` | `/alerts` |
+
+Each payload may also carry the `requestId` of the request that queued it.
 
 ## Building W1–W7 in n8n
 
