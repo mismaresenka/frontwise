@@ -3,7 +3,7 @@ import { db } from "@/lib/db/client";
 import { approvals, drafts, inboundEmails, sentMessages } from "@/lib/db/schema";
 import { getDisplayTimezone } from "@/lib/format";
 import { logger } from "@/lib/logger";
-import { callWebhook } from "@/lib/n8n/client";
+import { enqueue, QUEUES } from "@/lib/queue";
 import { getSettings } from "@/lib/settings";
 
 /** Replies sent today (calendar day in the business timezone). */
@@ -18,59 +18,51 @@ export async function sentTodayCount(): Promise<number> {
 
 export type DecisionResult =
   | { ok: true; message: string }
-  | { ok: false; reason: "paused" | "send_limit" | "not_awaiting" | "webhook_failed"; message: string };
+  | { ok: false; reason: "paused" | "send_limit" | "not_awaiting" | "queue_failed"; message: string };
+
+type Via = { telegramChatId?: string };
+const NOT_AWAITING = { ok: false, reason: "not_awaiting", message: "This draft is no longer waiting for approval." } as const;
 
 /**
- * Approve a draft: checks the pause switch and the daily send limit, records the decision, then asks n8n
- * (W2) to send it. Shared by the dashboard and, from Phase 4, the Telegram bot.
+ * Approve a draft: checks the pause switch and the daily send limit, records the decision, then queues an
+ * approval.decided job. The worker asks n8n (W2) to send it, with retries. Shared by the dashboard and Telegram.
  */
-export async function approveDraft(draftId: string, via: { telegramChatId?: string } = {}): Promise<DecisionResult> {
+export async function approveDraft(draftId: string, via: Via = {}): Promise<DecisionResult> {
   const settings = await getSettings();
-  if (settings.assistantPaused) return { ok: false, reason: "paused", message: "The assistant is paused. Resume it in Settings to send." };
+  if (settings.assistantPaused) return { ok: false, reason: "paused", message: "The assistant is paused. Resume it to send." };
   if ((await sentTodayCount()) >= settings.dailySendLimit) {
     return { ok: false, reason: "send_limit", message: `Today's send limit (${settings.dailySendLimit}) is reached.` };
   }
 
   const decided = await decide(draftId, "approve", "approved", via);
-  if (!decided) return { ok: false, reason: "not_awaiting", message: "This draft is no longer waiting for approval." };
-
-  try {
-    const result = await callWebhook("send-approved-draft", {
-      draftId,
-      gmailDraftId: decided.draft.gmailDraftId,
-      threadId: decided.email.gmailThreadId,
-    });
-    return {
-      ok: true,
-      message: result.mocked
-        ? "Approved. n8n isn't set up yet, so nothing was sent (mocked)."
-        : "Approved. n8n is sending it now.",
-    };
-  } catch (err) {
-    // The approval stands; W2 can be retried. Nothing was sent.
-    logger.error({ err, draftId }, "send-approved-draft webhook failed");
-    return { ok: false, reason: "webhook_failed", message: "Approved, but n8n didn't accept the send. Check n8n, then retry." };
-  }
+  if (!decided) return NOT_AWAITING;
+  return queueDecision(decided.approvalId, draftId, "approve", "Approved. Sending it through n8n.");
 }
 
 /** Reject a draft: records the decision; the email stays in the dashboard. */
-export async function rejectDraft(draftId: string, via: { telegramChatId?: string } = {}): Promise<DecisionResult> {
+export async function rejectDraft(draftId: string, via: Via = {}): Promise<DecisionResult> {
   const decided = await decide(draftId, "reject", "rejected", via);
-  return decided
-    ? { ok: true, message: "Rejected. The email stays in the inbox." }
-    : { ok: false, reason: "not_awaiting", message: "This draft is no longer waiting for approval." };
+  if (!decided) return NOT_AWAITING;
+  return queueDecision(decided.approvalId, draftId, "reject", "Rejected. The email stays in the inbox.");
+}
+
+async function queueDecision(approvalId: string, draftId: string, decision: "approve" | "reject", message: string): Promise<DecisionResult> {
+  try {
+    await enqueue(QUEUES.approvalDecided, { approvalId, draftId, decision });
+    return { ok: true, message };
+  } catch (err) {
+    logger.error({ err, draftId, decision }, "could not queue approval.decided");
+    // A rejection is complete without the job (it only tidies the Telegram message); an approval isn't sent without it.
+    if (decision === "reject") return { ok: true, message };
+    return { ok: false, reason: "queue_failed", message: "Approved, but the send couldn't be queued. Check the database and the worker." };
+  }
 }
 
 /**
  * Moves an awaiting draft to its decided status in one transaction. The status check in the UPDATE makes a
  * double click (or Telegram and the dashboard at once) decide only once.
  */
-async function decide(
-  draftId: string,
-  decision: "approve" | "reject",
-  status: "approved" | "rejected",
-  via: { telegramChatId?: string },
-) {
+async function decide(draftId: string, decision: "approve" | "reject", status: "approved" | "rejected", via: Via) {
   return db.transaction(async (tx) => {
     const [draft] = await tx
       .update(drafts)
@@ -79,15 +71,15 @@ async function decide(
       .returning();
     if (!draft) return null;
     const now = new Date();
+    const values = { decision, decidedAt: now, telegramChatId: via.telegramChatId };
     const [pending] = await tx
       .update(approvals)
-      .set({ decision, decidedAt: now, telegramChatId: via.telegramChatId })
+      .set(values)
       .where(and(eq(approvals.draftId, draftId), isNull(approvals.decision)))
       .returning({ id: approvals.id });
-    if (!pending) {
-      await tx.insert(approvals).values({ draftId, decision, decidedAt: now, telegramChatId: via.telegramChatId });
-    }
-    const [email] = await tx.update(inboundEmails).set({ status }).where(eq(inboundEmails.id, draft.emailId)).returning();
-    return { draft, email: email! };
+    // A dashboard decision on a draft whose approval was never requested (or was answered with Edit) gets its own row.
+    const [created] = pending ? [] : await tx.insert(approvals).values({ draftId, ...values }).returning({ id: approvals.id });
+    await tx.update(inboundEmails).set({ status }).where(eq(inboundEmails.id, draft.emailId));
+    return { draft, approvalId: (pending ?? created)!.id };
   });
 }
