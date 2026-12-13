@@ -25,8 +25,8 @@ pnpm supabase start
 
 # 3. Create .env and fill in the keys
 cp .env.example .env
-pnpm supabase status -o env   # copy ANON_KEY -> NEXT_PUBLIC_SUPABASE_ANON_KEY,
-                              #      SERVICE_ROLE_KEY -> SUPABASE_SERVICE_ROLE_KEY
+pnpm env:supabase             # writes this machine's Supabase keys into .env
+                              # (run it again after switching machines: each local Supabase has its own keys)
 # then set OWNER_PASSWORD (8+ characters)
 # optional: TELEGRAM_BOT_TOKEN and TELEGRAM_OWNER_CHAT_ID (see "Telegram bot" below)
 
@@ -54,6 +54,7 @@ Stop everything with `pnpm dev:down`. To run the app on the host instead of in a
 | `pnpm db:generate` | Generate a SQL migration from `src/lib/db/schema.ts` into `drizzle/` |
 | `pnpm db:migrate` | Apply migrations |
 | `pnpm db:seed` | Seed the demo business, app settings, prompts, knowledge documents (needs Ollama running) and owner login. Safe to rerun |
+| `pnpm env:supabase` | Copy this machine's local Supabase anon and service role keys into `.env`. Run it after switching machines |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | The checks CI runs. `pnpm test` needs Supabase running: it creates and migrates its own `frontwise_test` database |
 | `pnpm smoke` | Sign-in and page smoke test against the running app |
 | `pnpm e2e:inbox` | End-to-end check of the inbox flow against `pnpm start` (no paid calls) |
