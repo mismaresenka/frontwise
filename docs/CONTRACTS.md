@@ -134,3 +134,87 @@ Start n8n with `pnpm n8n:up` and open http://localhost:5678. From n8n, Next.js i
 | W5 Briefing | Schedule 07:00 Asia/Manila → Calendar, Tasks, `GET /approvals/pending` → summary → `/notify` |
 | W6 Follow-ups | Hourly → `GET /follow-ups/due` → per item, check the Gmail thread → `PATCH /follow-ups/:id` `replied`, or create a Google Task → `/tasks` → `PATCH` `task_created` → `/notify` |
 | W7 Errors | Error Trigger → `/alerts` with workflow, node, error and execution id |
+
+## W1 step by step (Phase 5)
+
+Build the **test-mode path first**: it needs no Google credentials, and the evals use it. Add the Gmail path after it works. Items marked *(Phase 5)* depend on Next.js changes in this phase. The steps say what to do until those land.
+
+### 0. Before you start
+- [ ] In `.env`, set `N8N_BASE_URL`: use `http://n8n:5678` if the app runs in Compose, or `http://localhost:5678` if you run `pnpm dev` on the host. Also set `N8N_WEBHOOK_SECRET` (any long random string).
+- [ ] Run `pnpm n8n:up`, open http://localhost:5678 and create the n8n owner account. The pinned image is 3.6.2; the Custom Endpoint node needs 3.4.0 or newer.
+- [ ] Make sure the app is running (`pnpm dev:up`, or `pnpm dev`), then run `pnpm db:seed`.
+
+### 1. Credentials
+- [ ] **`frontwise-internal`**: Header Auth, name `x-internal-secret`, value `INTERNAL_API_SECRET`. Used by every HTTP Request node.
+- [ ] **`frontwise-webhook`**: Header Auth, name `x-n8n-secret`, value `N8N_WEBHOOK_SECRET`. Used by every Webhook node.
+- [ ] **`frontwise-llm`**: Custom Model Endpoint credential.
+  - Base URL: `http://host.docker.internal:3000/api/llm/v1`
+  - Authentication: **API Key in Header**, Header Name `x-internal-secret`, key `INTERNAL_API_SECRET`, no prefix
+  - *(Phase 5: the proxy doesn't exist yet.)* Until it lands, set Base URL to `https://openrouter.ai/api/v1` with **Bearer Token** = your OpenRouter key. Switch to the proxy afterwards. Nothing else in W1 changes.
+- [ ] **Gmail OAuth2** (live path only; you can skip it for now). Needs a Google Cloud OAuth client with the Gmail API enabled, and n8n's redirect URL added to it.
+
+### 2. Triggers and one shape for both
+- [ ] **Webhook** node: POST, path `inbox-process`, Authentication: Header Auth (`frontwise-webhook`), Respond: **Using 'Respond to Webhook' Node**.
+  - Body: `{ mode: "test", businessSlug, gmailMessageId, gmailThreadId, fromEmail, fromName?, replyTo?, subject, bodyText, receivedAt, model?, evalCase? }`
+  - The eval runner sends a unique `gmailMessageId` per run (`eval-<evalRunId>-<caseId>`), so `/emails` never reports a duplicate.
+- [ ] **Gmail Trigger** (live path): poll every minute, **Simplify off** so the full body and the Reply-To come through.
+- [ ] After each trigger, a **Set** node named `Email` produces the same fields. For Gmail, map:
+  - `mode` = `live`, `businessSlug` = `voltline-fitness`
+  - `gmailMessageId` = `id`, `gmailThreadId` = `threadId`
+  - `fromEmail` / `fromName` = `from.value[0].address` / `.name`
+  - `replyTo` = `replyTo.value[0].address`
+  - `subject`, `bodyText` = `text`, `receivedAt` = `date`
+  - Check these field names against the trigger's real output.
+- [ ] Both Set nodes go into one **No Op** node named `Start`, so every later node reads `$('Email')`-style fields from a single place.
+
+### 3. Report the run and register the email
+- [ ] **HTTP Request** `POST /api/internal/runs`: `{ action: "start", kind: "inbox_agent", externalId: "{{$execution.id}}" }`. Keep `runId`.
+  - Don't send tokens or cost from W1. The proxy records every model call itself, so sending them here would count the spend twice.
+- [ ] **HTTP Request** `POST /api/internal/emails` with the `Email` fields, plus `source` (`test` in test mode, `gmail` otherwise).
+  - Under Options, turn on **Include Response Headers and Status** and **Never Error**, so a 423 doesn't throw.
+- [ ] **Switch** on the result:
+  - `423` (paused): stop. In test mode, respond `{ paused: true }`.
+  - `status == "duplicate"`: stop.
+  - Otherwise continue, keeping `emailId`.
+
+### 4. The agent
+- [ ] **HTTP Request** `GET /api/internal/prompts/inbox-agent?businessSlug={{businessSlug}}`. Use `body` as the agent's system message.
+  - *(Phase 5: until the query parameter lands, the prompt still contains `{{businessName}}` and `{{emailSignature}}`.)*
+- [ ] **AI Agent** node.
+  - User message: the email's sender, subject and body.
+  - Turn on **Require Specific Output Format**, attach a **Structured Output Parser**, and paste the output example from `src/lib/ai/prompts/inbox-agent.md`.
+- [ ] Chat model: **Custom Endpoint Chat Model** with credential `frontwise-llm`.
+  - Model: By ID, `frontwise`. The proxy replaces it with the model from Settings; while you're on OpenRouter directly, type `x-ai/grok-4.3`.
+  - API: Chat Completions. Leave **Send n8n Context Headers** on.
+  - **Headers:** `x-frontwise-job` = `inbox_agent` · `x-frontwise-email-id` = `{{emailId}}` · `x-frontwise-model` = `{{model ?? ''}}` · `x-frontwise-eval` = `{{evalCase ?? ''}}`
+- [ ] Tool: **HTTP Request Tool** named `knowledge_search`, `POST /api/internal/tools/knowledge-search` with `{ businessSlug, query: <from the model>, limit: 5 }`, credential `frontwise-internal`.
+- [ ] *(Optional, later)* Tool `calendar_free_times`: Google Calendar, read-only availability. Don't attach a task-creating tool to the agent. Tasks come from `proposedActions` in step 6.
+
+### 5. Save the classification and check the draft
+- [ ] **HTTP Request** `PATCH /api/internal/emails/{{emailId}}` with the agent's `classification`. Keep the returned `status`.
+- [ ] **IF** `status == "drafting"` and `draft` isn't null:
+  - **HTTP Request** `POST /api/internal/tools/check-draft` with `{ emailId, body: draft.body, citations: draft.citations, to: [replyTo || fromEmail] }`. Use Never Error, and stop on 423.
+  - Leave out `model`: check-draft takes it from the proxy's run for this email *(Phase 5)*. While you're on OpenRouter directly, send `model: "x-ai/grok-4.3"`.
+
+### 6. Branch on mode
+- [ ] **IF** `mode == "test"` → **Respond to Webhook** (JSON), with nothing sent and nothing created:
+  `{ emailId, classification, classifyStatus: status, draft, check: <check-draft response or null>, proposedActions }`
+- [ ] **Live:**
+  - Check passes → Gmail **Create draft** (in `gmailThreadId`, to `replyTo || fromEmail`, body `draft.body`) → `POST /drafts { draftId: check.draftId, gmailDraftId }` → `POST /approvals { draftId }`.
+  - Check fails → `POST /notify` with the subject and every failed check's `reasons`.
+  - `spam` or newsletter → Gmail add label and archive.
+  - For each `proposedActions` item of type `create_task` → Google Tasks create → `POST /tasks`.
+- [ ] Last node on every path: `POST /runs { action: "finish", runId }`. An error path sends `{ action: "fail", runId, error }`.
+
+### 7. Settings and test
+- [ ] Workflow settings: **Error workflow = W7**. On every HTTP Request and Gmail node, turn on **Retry On Fail** (3 tries, 2 s wait).
+- [ ] Activate the workflow. Then send a test email through the webhook:
+  ```bash
+  curl -X POST http://localhost:5678/webhook/inbox-process -H "content-type: application/json" -H "x-n8n-secret: $N8N_WEBHOOK_SECRET" \
+    -d '{"mode":"test","businessSlug":"voltline-fitness","gmailMessageId":"manual-1","gmailThreadId":"manual-1","fromEmail":"ana@example.test","fromName":"Ana","subject":"Trial class?","bodyText":"Hi, when are trial classes?","receivedAt":"2026-12-13T09:00:00+08:00"}'
+  ```
+  Check that:
+  - the reply is the JSON from step 6
+  - the email shows on the Inbox page
+  - Runs has the workflow run, plus one model run *(Phase 5: once the proxy is live)*
+- [ ] Export the workflow (without credentials) to `n8n/workflows/w1-inbox.json`.
