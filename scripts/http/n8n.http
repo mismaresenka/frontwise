@@ -40,3 +40,20 @@ content-type: application/json
   "bodyText": "Hi! When do trial classes run?",
   "receivedAt": "2026-12-14T09:00:00+08:00"
 }
+
+### W1 spam: no draft, so the reply has draft null and check null
+POST {{base}}/inbox-process
+x-n8n-secret: {{secret}}
+content-type: application/json
+
+{
+  "mode": "test",
+  "businessSlug": "voltline-fitness",
+  "gmailMessageId": "manual-{{$guid}}",
+  "gmailThreadId": "manual-thread-spam",
+  "fromEmail": "promo@deals.example.test",
+  "fromName": "Mega Deals",
+  "subject": "You WON a free iPhone!!!",
+  "bodyText": "Click http://win-prize.example.test now to claim your prize. Offer ends today!",
+  "receivedAt": "2026-12-14T09:00:00+08:00"
+}
