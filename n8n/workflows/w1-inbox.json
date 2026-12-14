@@ -339,7 +339,7 @@
       "parameters": {
         "model": {
           "__rl": true,
-          "value": "x-ai/grok-4.3",
+          "value": "frontwise",
           "mode": "id"
         },
         "headers": {
@@ -383,7 +383,7 @@
     {
       "parameters": {
         "schemaType": "manual",
-        "inputSchema": " {\n    \"type\": \"object\",\n    \"required\": [\"classification\", \"draft\", \"proposedActions\"],\n    \"properties\": {\n      \"classification\": {\n        \"type\": \"object\",\n        \"required\": [\"category\", \"urgency\", \"needsReply\", \"summary\"],\n        \"properties\": {\n          \"category\": { \"type\": \"string\", \"enum\": [\"booking\", \"question\", \"complaint\", \"refund\", \"invoice\", \"spam\", \"newsletter\", \"other\"] },\n          \"urgency\": { \"type\": \"string\", \"enum\": [\"low\", \"normal\", \"high\"] },\n          \"needsReply\": { \"type\": \"boolean\" },\n          \"summary\": { \"type\": \"string\" },\n          \"extracted\": {\n            \"type\": \"object\",\n            \"properties\": {\n              \"names\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n              \"requestedTimes\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n              \"amounts\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n            }\n          },\n          \"confidence\": { \"type\": \"number\" }\n        }\n      },\n      \"draft\": {\n        \"type\": [\"object\", \"null\"],\n        \"required\": [\"body\", \"citations\"],\n        \"properties\": {\n          \"body\": { \"type\": \"string\" },\n          \"citations\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"required\": [\"chunkId\", \"quote\"],\n              \"properties\": { \"chunkId\": { \"type\": \"string\" }, \"quote\": { \"type\": \"string\" } }\n            }\n          }\n        }\n      },\n      \"proposedActions\": {\n        \"type\": \"array\",\n        \"items\": {\n          \"type\": \"object\",\n          \"required\": [\"type\", \"title\"],\n          \"properties\": { \"type\": { \"type\": \"string\" }, \"title\": { \"type\": \"string\" }, \"dueAt\": { \"type\": \"string\" } }\n          }\n      }\n    }\n  }"
+        "inputSchema": " {\n    \"type\": \"object\",\n    \"required\": [\"classification\", \"draft\", \"proposedActions\"],\n    \"properties\": {\n      \"classification\": {\n        \"type\": \"object\",\n        \"required\": [\"category\", \"urgency\", \"needsReply\", \"summary\"],\n        \"properties\": {\n          \"category\": { \"type\": \"string\", \"enum\": [\"booking\", \"question\", \"complaint\", \"refund\", \"invoice\", \"spam\", \"newsletter\", \"other\"] },\n          \"urgency\": { \"type\": \"string\", \"enum\": [\"low\", \"normal\", \"high\"] },\n          \"needsReply\": { \"type\": \"boolean\" },\n          \"summary\": { \"type\": \"string\" },\n          \"extracted\": {\n            \"type\": \"object\",\n            \"properties\": {\n              \"names\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n              \"requestedTimes\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n              \"amounts\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n            }\n          },\n          \"confidence\": { \"type\": \"number\", \"minimum\": 0, \"maximum\": 1 }\n        }\n      },\n      \"draft\": {\n        \"type\": [\"object\", \"null\"],\n        \"required\": [\"body\", \"citations\"],\n        \"properties\": {\n          \"body\": { \"type\": \"string\" },\n          \"citations\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"required\": [\"chunkId\", \"quote\"],\n              \"properties\": { \"chunkId\": { \"type\": \"string\" }, \"quote\": { \"type\": \"string\" } }\n            }\n          }\n        }\n      },\n      \"proposedActions\": {\n        \"type\": \"array\",\n        \"items\": {\n          \"type\": \"object\",\n          \"required\": [\"type\", \"title\"],\n          \"properties\": { \"type\": { \"type\": \"string\" }, \"title\": { \"type\": \"string\" }, \"dueAt\": { \"type\": \"string\" } }\n          }\n      }\n    }\n  }"
       },
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
@@ -529,7 +529,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\n    emailId: $('Register email').item.json.body.emailId,\n    body: $('Inbox agent').item.json.output.draft.body,\n    citations: $('Inbox agent').item.json.output.draft.citations,\n    to: [ $('Start').item.json.replyTo || $('Start').item.json.fromEmail ],\n    model: 'x-ai/grok-4.3'\n  }) }}",
+        "jsonBody": "={{ JSON.stringify({\n    emailId: $('Register email').item.json.body.emailId,\n    body: $('Inbox agent').item.json.output.draft.body,\n    citations: $('Inbox agent').item.json.output.draft.citations,\n    to: [ $('Start').item.json.replyTo || $('Start').item.json.fromEmail ]\n  }) }}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -858,7 +858,7 @@
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": false
   },
-  "versionId": "8ed1c331-60b7-4f5a-84b6-9f3eb6bfed35",
+  "versionId": "60b71221-b4a1-4cae-9fd2-1e391d797e4d",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "a6dfe72f363e486a012b0ffd197efabe2cae5590c4fe1949945840b863924be2"
