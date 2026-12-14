@@ -1,12 +1,34 @@
-import { and, eq, inArray, max } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, max, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { checkDraftRequest, CheckDraftResponse } from "@/lib/contracts/inbox";
 import { db } from "@/lib/db/client";
-import { businesses, documentChunks, drafts, inboundEmails } from "@/lib/db/schema";
+import { businesses, documentChunks, drafts, inboundEmails, runs } from "@/lib/db/schema";
 import { reviewDraft } from "@/lib/safety/review";
 import { runRules } from "@/lib/safety/rules";
 
-type Request = z.infer<typeof checkDraftRequest>;
+type Request = z.infer<typeof checkDraftRequest> & { model: string };
+
+/**
+ * The model that most recently answered for this email through the AI proxy (the drafting or revising
+ * model, fallback included), or null if the proxy never answered for it.
+ */
+export async function draftingModelFor(emailId: string): Promise<string | null> {
+  const [run] = await db
+    .select({ model: runs.model })
+    .from(runs)
+    .where(
+      and(
+        eq(runs.emailId, emailId),
+        inArray(runs.kind, ["inbox_agent", "revise"]),
+        eq(runs.status, "succeeded"),
+        isNotNull(runs.model),
+        sql`${runs.payload}->>'proxy' = 'true'`,
+      ),
+    )
+    .orderBy(desc(runs.createdAt))
+    .limit(1);
+  return run?.model ?? null;
+}
 
 /** Statuses a newer draft version replaces. */
 const REPLACEABLE = ["pending_check", "held", "awaiting_approval"] as const;

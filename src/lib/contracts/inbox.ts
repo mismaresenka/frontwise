@@ -25,8 +25,11 @@ export const checkDraftRequest = z.object({
   emailId: z.uuid(),
   body: z.string().min(1).max(20_000),
   citations: z.array(citation).default([]),
-  /** The model that wrote the draft (the reviewer must be another provider). */
-  model: z.string().min(1),
+  /**
+   * The model that wrote the draft (the reviewer must be another provider). Optional: when n8n drafts through
+   * the AI proxy, the model the proxy used for this email is taken from its run.
+   */
+  model: z.string().min(1).optional(),
   promptVersion: z.int().positive().optional(),
   /** Set when W3 revises a draft. */
   revisionInstructions: z.string().optional(),

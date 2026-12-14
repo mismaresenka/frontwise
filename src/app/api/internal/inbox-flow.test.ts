@@ -7,7 +7,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { db, sql } from "@/lib/db/client";
-import { documentChunks, documents, drafts, inboundEmails, sentMessages, tasks } from "@/lib/db/schema";
+import { documentChunks, documents, drafts, inboundEmails, runs, sentMessages, tasks } from "@/lib/db/schema";
 import { approveDraft, rejectDraft } from "@/lib/inbox/approve";
 import { syncPrompt } from "@/lib/prompts";
 import { stopQueue } from "@/lib/queue";
@@ -182,6 +182,29 @@ describe("W1: a sample email goes from registered to awaiting approval", () => {
     const emailId = await receive();
     const checked = await draftFor(emailId, "Hey Ana, see you Saturday at 8am?", { model: "google/gemini-3.7-flash" });
     expect(checked.body).toMatchObject({ verdict: "fail", review: { error: expect.stringContaining("No configured model is allowed") } });
+    expect(reviewedWith).toEqual([]);
+  });
+
+  it("without `model`, takes the drafting model from the AI proxy's latest run for the email", async () => {
+    const emailId = await receive();
+    // The proxy fell back from xAI to Anthropic; the workflow's own run has no model and doesn't count.
+    await db.insert(runs).values([
+      { kind: "inbox_agent", source: "n8n", status: "succeeded", emailId },
+      { kind: "inbox_agent", source: "n8n", status: "failed", emailId, model: "x-ai/grok-4.3", payload: { proxy: true } },
+      { kind: "inbox_agent", source: "n8n", status: "succeeded", emailId, model: "anthropic/claude-haiku-5.5", payload: { proxy: true } },
+    ]);
+
+    const checked = await draftFor(emailId, "Hey Ana, see you Saturday at 8am?", { model: undefined });
+    expect(checked.body).toMatchObject({ verdict: "pass" });
+    const [draft] = await db.select().from(drafts).where(eq(drafts.emailId, emailId));
+    expect(draft?.model).toBe("anthropic/claude-haiku-5.5");
+  });
+
+  it("without `model` and no proxy run, refuses with 400 and records nothing", async () => {
+    const emailId = await receive();
+    const checked = await draftFor(emailId, "Hey Ana, see you Saturday at 8am?", { model: undefined });
+    expect(checked).toMatchObject({ status: 400, body: { error: { code: "unknown_draft_model" } } });
+    expect(await db.select().from(drafts).where(eq(drafts.emailId, emailId))).toEqual([]);
     expect(reviewedWith).toEqual([]);
   });
 

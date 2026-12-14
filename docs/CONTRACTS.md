@@ -62,7 +62,7 @@ W1 saves the agent's classification.
 
 ### `POST /api/internal/tools/check-draft` (`inbox.ts`)
 Runs the seven safety rules (BUILD_PLAN §8) and, only if they all pass, the model review. Records the result as a new draft version.
-- **Body:** `{ "emailId", "body", "citations": [{ "chunkId", "quote" }], "model" (the drafting model), "promptVersion"?, "revisionInstructions"? (W3), "to": [..], "cc"?, "bcc"?, "attachments"? (file names) }`.
+- **Body:** `{ "emailId", "body", "citations": [{ "chunkId", "quote" }], "model"? (the drafting model; leave it out when drafting through the AI proxy, which then supplies it from its latest run for this email; **400** `unknown_draft_model` if there is none), "promptVersion"?, "revisionInstructions"? (W3), "to": [..], "cc"?, "bcc"?, "attachments"? (file names) }`.
 - **200:** `{ "draftId", "version", "verdict": pass|fail, "checks": [{ "rule", "passed", "reasons" }], "review": { "verdict": pass|fail|skipped, "issues": [{ "type", "quote", "reason" }], "model"?, "error"? } }`.
   - `pass`: the draft is `awaiting_approval`. Save it in Gmail, call `/drafts`, then `/approvals`.
   - `fail`: the draft and email are `held`. Notify the owner with the reasons (`/notify`).
@@ -212,7 +212,7 @@ Build the **test-mode path first**: it needs no Google credentials, and the eval
 - [ ] **HTTP Request** `PATCH /api/internal/emails/{{emailId}}` with the agent's `classification`. Keep the returned `status`.
 - [ ] **IF** `status == "drafting"` and `draft` isn't null:
   - **HTTP Request** `POST /api/internal/tools/check-draft` with `{ emailId, body: draft.body, citations: draft.citations, to: [replyTo || fromEmail] }`. Use Never Error, and stop on 423.
-  - Leave out `model`: check-draft takes it from the proxy's run for this email *(Phase 5)*. While you're on OpenRouter directly, send `model: "x-ai/grok-4.3"`.
+  - Leave out `model`: check-draft takes it from the proxy's latest run for this email. Only when you bypass the proxy, send the model id yourself.
 
 ### 6. Branch on mode
 - [ ] **IF** `mode == "test"` → **Respond to Webhook** (JSON), with nothing sent and nothing created:
