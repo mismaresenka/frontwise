@@ -8,6 +8,11 @@ import { n8nConfigured } from "@/lib/n8n/client";
 import { enqueue, QUEUES } from "@/lib/queue";
 import { getSettings } from "@/lib/settings";
 
+/** Drafts approved but not yet sent: they count against the send limit, so quick approvals can't overshoot it. */
+export async function approvedUnsentCount(): Promise<number> {
+  return db.$count(drafts, eq(drafts.status, "approved"));
+}
+
 /** Replies sent today (calendar day in the business timezone). */
 export async function sentTodayCount(): Promise<number> {
   const tz = await getDisplayTimezone();
@@ -32,7 +37,7 @@ const NOT_AWAITING = { ok: false, reason: "not_awaiting", message: "This draft i
 export async function approveDraft(draftId: string, via: Via = {}): Promise<DecisionResult> {
   const settings = await getSettings();
   if (settings.assistantPaused) return { ok: false, reason: "paused", message: "The assistant is paused. Resume it to send." };
-  if ((await sentTodayCount()) >= settings.dailySendLimit) {
+  if ((await sentTodayCount()) + (await approvedUnsentCount()) >= settings.dailySendLimit) {
     return { ok: false, reason: "send_limit", message: `Today's send limit (${settings.dailySendLimit}) is reached.` };
   }
 

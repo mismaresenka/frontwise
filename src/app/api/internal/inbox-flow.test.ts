@@ -269,6 +269,14 @@ describe("approve, send and follow up (W2, W6)", () => {
     expect(await assistantStatus()).toMatchObject({ receivedToday: 0, awaitingApproval: 0, failedRunsToday: 0 });
   });
 
+  it("counts approved-but-unsent drafts against the send limit", async () => {
+    await updateSettings({ dailySendLimit: 1 });
+    const first = await awaitingDraft();
+    const second = await awaitingDraft();
+    expect((await approveDraft(first.draftId)).ok).toBe(true);
+    expect(await approveDraft(second.draftId)).toMatchObject({ ok: false, reason: "send_limit" });
+  });
+
   it("refuses to approve while paused or past the daily send limit", async () => {
     const { draftId } = await awaitingDraft();
     await updateSettings({ assistantPaused: true });
