@@ -82,6 +82,7 @@ The pieces (BUILD_PLAN §9, Phase 5):
    - `GET /api/internal/prompts/:name?businessSlug=…` fills `{{businessName}}` and `{{emailSignature}}`, so W1 gets the exact signature that safety rule 5 checks.
    - `check-draft`'s `model` becomes optional. Without it, the drafting model is the one the proxy actually used for that email (the latest succeeded `inbox_agent` or `revise` run with that `email_id`), fallback included. That run is needed because n8n can't see which model the proxy chose.
    - `inbox-agent.md` (new prompt version): `create_task` is no longer a tool. Tasks come only from `proposedActions`, and W1 creates them after the agent in live mode, so an eval never creates a real Google task.
+   - `POST /alerts` with an `executionId` also marks the matching still-`started` run (same `external_id`) as `failed` with the alert's error. W7 can't know W1's `runId`, so without this a crashed run stays `started` forever.
    - The `inbox-process` payload and response get zod schemas in `src/lib/contracts/evals.ts`. The step-by-step W1 checklist lives in `docs/CONTRACTS.md`.
 8. **Pause and limits audit**
    - Every place they apply gets a test: the internal endpoints that lead to sending, the proxy, approve and send, and the worker's `approval.decided`.
