@@ -47,7 +47,7 @@ Body `{ "text" }` (max 4096). Queues a `telegram.send` job (`kind: "notify"`) �
 Body `{ "error", "level"? (default error), "workflow"?, "node"?, "executionId"?, "runId"? }`. Stores an alert and queues `alerts.notify` → **202** `{ "ok": true }`. Not paused.
 
 ### `GET /api/internal/prompts/:name` (`prompts.ts`)
-**200:** `{ "name", "version", "body" }`, the latest version. Prompts are seeded from `src/lib/ai/prompts/*.md` (Phase 2).
+**200:** `{ "name", "version", "body" }`, the latest version. Prompts are seeded from `src/lib/ai/prompts/*.md` (Phase 2). With `?businessSlug=…`, `{{businessName}}` and `{{emailSignature}}` in `body` are filled in from that business (**404** `unknown_business` if there's no such business).
 
 ### `POST /api/internal/tools/knowledge-search` (`knowledge.ts`)
 The inbox agent's document search: vector and full-text results merged by reciprocal rank fusion, filtered by business.
@@ -179,7 +179,6 @@ Build the **test-mode path first**: it needs no Google credentials, and the eval
 
 ### 4. The agent
 - [ ] **HTTP Request** `GET /api/internal/prompts/inbox-agent?businessSlug={{businessSlug}}`. Use `body` as the agent's system message.
-  - *(Phase 5: until the query parameter lands, the prompt still contains `{{businessName}}` and `{{emailSignature}}`.)*
 - [ ] **AI Agent** node.
   - User message: the email's sender, subject and body.
   - Turn on **Require Specific Output Format**, attach a **Structured Output Parser**, and paste the output example from `src/lib/ai/prompts/inbox-agent.md`.

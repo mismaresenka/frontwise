@@ -7,3 +7,6 @@ export const promptResponse = z.object({
   body: z.string(),
 });
 export type PromptResponse = z.infer<typeof promptResponse>;
+
+/** Optional query: with businessSlug, {{businessName}} and {{emailSignature}} in the body are filled in. */
+export const promptQuery = z.object({ businessSlug: z.string().min(1).optional() });

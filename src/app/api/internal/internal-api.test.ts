@@ -194,4 +194,19 @@ describe("GET /api/internal/prompts/:name", () => {
     expect(await syncPrompt(db, "inbox-agent", "v2 text")).toEqual({ version: 2, changed: true });
     expect(await (await get("inbox-agent")).json()).toEqual({ name: "inbox-agent", version: 2, body: "v2 text" });
   });
+
+  it("fills in the business name and signature when given a businessSlug", async () => {
+    await syncPrompt(db, "inbox-agent", "You work for {{businessName}}.\nSign with:\n{{emailSignature}}");
+    const res = await getPrompt(internalRequest("/api/internal/prompts/inbox-agent?businessSlug=voltline-fitness"), {
+      params: Promise.resolve({ name: "inbox-agent" }),
+    });
+    const { body } = await res.json();
+    expect(body).toContain("You work for Voltline Fitness.");
+    expect(body).not.toContain("{{");
+
+    const unknown = await getPrompt(internalRequest("/api/internal/prompts/inbox-agent?businessSlug=nope"), {
+      params: Promise.resolve({ name: "inbox-agent" }),
+    });
+    expect(unknown.status).toBe(404);
+  });
 });
