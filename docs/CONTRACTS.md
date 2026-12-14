@@ -137,6 +137,8 @@ Internal to Next.js and the worker (n8n never sees them). pg-boss, up to 5 retri
 
 Each payload may also carry the `requestId` of the request that queued it.
 
+**Failures.** A job that throws is retried. After its final retry, the worker records a failed `worker_job` run with the payload `{ queue, jobId, data, attempts }`, stores an alert and queues `alerts.notify`. The exception is a failed `alerts.notify` job itself, which gets no alert, because that alert would fail the same way. Bot tokens are removed from the stored error text. The Runs page's **Retry** button queues `data` again on the same queue.
+
 ## Building W1–W7 in n8n
 
 Start n8n with `pnpm n8n:up` and open http://localhost:5678. From n8n, Next.js is at `http://host.docker.internal:3000`.
