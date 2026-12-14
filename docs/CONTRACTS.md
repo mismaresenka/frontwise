@@ -94,6 +94,25 @@ Mirror what n8n created in Google. Upsert on the Google id, so retries and later
 - Tasks: `{ "businessSlug", "googleTaskId", "title", "notes"?, "dueAt"?, "status"? (open|done), "sourceEmailId"? }` → `{ "id" }`.
 - Events: `{ "businessSlug", "googleEventId", "title", "startsAt", "endsAt", "sourceEmailId"? }` → `{ "id" }`.
 
+## AI proxy: `POST /api/llm/v1/chat/completions` (`src/lib/ai/proxy.ts`)
+
+OpenAI-compatible chat completions for n8n's **Custom Endpoint Chat Model** node ([D31](DECISIONS.md)). Credential: Base URL `http://host.docker.internal:3000/api/llm/v1`, Authentication **API Key in Header**, header `x-internal-secret`.
+
+| Header | Required | Meaning |
+| --- | --- | --- |
+| `x-internal-secret` | yes | `INTERNAL_API_SECRET`; otherwise **401** |
+| `x-frontwise-job` | yes | `inbox_agent`, `revise`, `briefing`, `front_desk_chat` or `safety_review`: picks the model from Settings and the run's `kind` |
+| `x-frontwise-model` | no | Use this model instead of the setting, with no fallback (evals) |
+| `x-frontwise-email-id` | no | Links the run to an email (ignored if no such email) |
+| `x-frontwise-eval` | no | `<evalRunId>:<caseId>`, stored in the run's payload |
+| `x-n8n-execution-id` | no | Sent by n8n by default; stored as `runs.external_id` |
+
+- **Body:** any chat completions request with `messages`. Only `model` is replaced; tools, `stream` and everything else pass through.
+- **Response:** OpenRouter's response, unchanged. With `stream: true`, the SSE stream is passed through as it arrives.
+- **Errors** (OpenAI shape `{ error: { message, type, code } }`): **400** bad headers or body · **402** `spend_cap` · **423** `paused` (`inbox_agent` and `revise` only; also `{ paused: true }`) · **502** OpenRouter unreachable · OpenRouter's own 4xx and 5xx pass through.
+- **Fallback:** if OpenRouter fails before answering (network, 5xx or 429), the call is retried once on the job's fallback model. Not with `x-frontwise-model`, and never after streaming has started.
+- **Runs:** one row per attempt, with source `n8n`, the tokens and cost OpenRouter reports, latency, and `payload.proxy = true`.
+
 ## n8n webhooks Next.js calls
 
 | Webhook | Payload | Status |
@@ -150,7 +169,7 @@ Build the **test-mode path first**: it needs no Google credentials, and the eval
 - [ ] **`frontwise-llm`**: Custom Model Endpoint credential.
   - Base URL: `http://host.docker.internal:3000/api/llm/v1`
   - Authentication: **API Key in Header**, Header Name `x-internal-secret`, key `INTERNAL_API_SECRET`, no prefix
-  - *(Phase 5: the proxy doesn't exist yet.)* Until it lands, set Base URL to `https://openrouter.ai/api/v1` with **Bearer Token** = your OpenRouter key. Switch to the proxy afterwards. Nothing else in W1 changes.
+  - To bypass the proxy (for example while debugging), set Base URL to `https://openrouter.ai/api/v1` with Authentication **Bearer Token** = your OpenRouter key, and type a real model id in the node. Cost tracking and the spending cap don't cover calls made this way.
 - [ ] **Gmail OAuth2** (live path only; you can skip it for now). Needs a Google Cloud OAuth client with the Gmail API enabled, and n8n's redirect URL added to it.
 
 ### 2. Triggers and one shape for both
@@ -183,7 +202,7 @@ Build the **test-mode path first**: it needs no Google credentials, and the eval
   - User message: the email's sender, subject and body.
   - Turn on **Require Specific Output Format**, attach a **Structured Output Parser**, and paste the output example from `src/lib/ai/prompts/inbox-agent.md`.
 - [ ] Chat model: **Custom Endpoint Chat Model** with credential `frontwise-llm`.
-  - Model: By ID, `frontwise`. The proxy replaces it with the model from Settings; while you're on OpenRouter directly, type `x-ai/grok-4.3`.
+  - Model: By ID, `frontwise`. The proxy replaces it with the model from Settings (or with `x-frontwise-model`).
   - API: Chat Completions. Leave **Send n8n Context Headers** on.
   - **Headers:** `x-frontwise-job` = `inbox_agent` · `x-frontwise-email-id` = `{{emailId}}` · `x-frontwise-model` = `{{model ?? ''}}` · `x-frontwise-eval` = `{{evalCase ?? ''}}`
 - [ ] Tool: **HTTP Request Tool** named `knowledge_search`, `POST /api/internal/tools/knowledge-search` with `{ businessSlug, query: <from the model>, limit: 5 }`, credential `frontwise-internal`.

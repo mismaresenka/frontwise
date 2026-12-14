@@ -20,6 +20,9 @@ n8n ──► /api/internal/*                secret header, zod, request id, con
           sent · follow-ups/due · follow-ups/:id · tasks · events · runs · settings · notify · alerts · prompts/:name
           notify, alerts and approvals queue pg-boss jobs for the worker
 
+n8n model node ──► /api/llm/v1/chat/completions   AI proxy (src/lib/ai/proxy.ts) ──► OpenRouter
+                    model from Settings per job · pause 423 · spending cap 402 · a run per call (tokens, cost)
+
 worker (src/worker)                   pg-boss consumers + the owner's Telegram bot (grammY, long polling)
   telegram.send     approval message · notify text · decision update      ──► Telegram Bot API
   approval.decided  approve ─► n8n send-approved-draft (W2), then decision update
@@ -39,6 +42,7 @@ Postgres (local Supabase)
 - **Internal API:** route handlers wrap `internalRoute()`, which checks the secret, validates with zod and formats errors. `/api/internal/*` is excluded from the session proxy.
 - **n8n client:** `src/lib/n8n/client.ts` posts to `${N8N_BASE_URL}/webhook/<name>`; without `N8N_BASE_URL` it is a logged no-op.
 - **AI calls:** everything Next.js sends to a model goes through `aiCall()` in `src/lib/ai/call.ts` (OpenRouter via the Vercel AI SDK). It checks the pause switch and the daily spending cap, logs a `runs` row with tokens, cost and latency, applies a 30 s timeout, and retries once on the job's fallback model.
+- **AI proxy (n8n's model calls):** `POST /api/llm/v1/chat/completions` is OpenAI-compatible. n8n's Custom Endpoint Chat Model sends `x-internal-secret` and `x-frontwise-job`; the proxy picks the model from Settings (or `x-frontwise-model` for evals), forwards the body unchanged otherwise, streams the answer through, and records one `runs` row per call from the usage OpenRouter reports. Pause and spending cap apply as in `aiCall()`; it falls back once to the job's fallback model only if OpenRouter fails before answering ([D31](DECISIONS.md)). `/api/llm/*` is excluded from the session proxy.
 - **Knowledge base:** `src/lib/rag/`. Upload, extract (`unpdf` for PDFs; CSV rows become headed sections), chunk by heading (~600 tokens, one-paragraph overlap), embed with Ollama `nomic-embed-text` (768 dims), store in `document_chunks`. Search fuses vector and full-text ranks ([D22](DECISIONS.md)); outdated documents rank lower ([D21](DECISIONS.md)).
 
 ```
