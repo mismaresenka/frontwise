@@ -23,6 +23,7 @@ describe("normalize", () => {
   it("ignores case, spaces, thousands separators and :00", () => {
     expect(normalize("Monthly Flex is ₱2,499 from 8:00 AM")).toBe("monthlyflexis₱2499from8am");
     expect(normalize("P1,799").includes(normalize("1,799"))).toBe(true);
+    expect(normalize("a las 9:00 a.m.")).toBe("alas9am");
   });
 });
 

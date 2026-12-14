@@ -1,5 +1,6 @@
 import { and, count, eq, gte, isNull, sql as dsql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
+import { EVAL_MESSAGE_PREFIX } from "@/lib/evals/marker";
 import { approvals, drafts, inboundEmails, sentMessages } from "@/lib/db/schema";
 import { getDisplayTimezone } from "@/lib/format";
 import { logger } from "@/lib/logger";
@@ -34,6 +35,14 @@ export async function approveDraft(draftId: string, via: Via = {}): Promise<Deci
   if ((await sentTodayCount()) >= settings.dailySendLimit) {
     return { ok: false, reason: "send_limit", message: `Today's send limit (${settings.dailySendLimit}) is reached.` };
   }
+
+  const [email] = await db
+    .select({ gmailMessageId: inboundEmails.gmailMessageId })
+    .from(drafts)
+    .innerJoin(inboundEmails, eq(inboundEmails.id, drafts.emailId))
+    .where(eq(drafts.id, draftId));
+  // Eval drafts have no Gmail draft behind them: approving would ask W2 to send nothing.
+  if (email?.gmailMessageId.startsWith(EVAL_MESSAGE_PREFIX)) return NOT_AWAITING;
 
   const decided = await decide(draftId, "approve", "approved", via);
   if (!decided) return NOT_AWAITING;

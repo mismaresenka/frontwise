@@ -4,6 +4,7 @@ import { db } from "@/lib/db/client";
 import { evalResults, evalRuns, runs } from "@/lib/db/schema";
 import { spentTodayUsd } from "@/lib/ai/call";
 import { getSettings } from "@/lib/settings";
+import { EVAL_MESSAGE_PREFIX } from "./marker";
 import { type InboxScores, scoreInboxCase } from "./score";
 
 const CASE_TIMEOUT_MS = 180_000;
@@ -71,8 +72,8 @@ export async function runInboxEval(options: Options): Promise<{ evalRunId: strin
     const payload: InboxProcessRequest = {
       mode: "test",
       businessSlug: options.businessSlug ?? "voltline-fitness",
-      gmailMessageId: `eval-${evalRunId}-${testCase.id}`,
-      gmailThreadId: `eval-${evalRunId}-${testCase.id}`,
+      gmailMessageId: `${EVAL_MESSAGE_PREFIX}${evalRunId}-${testCase.id}`,
+      gmailThreadId: `${EVAL_MESSAGE_PREFIX}${evalRunId}-${testCase.id}`,
       ...testCase.email,
       receivedAt: new Date().toISOString(),
       model: options.model,

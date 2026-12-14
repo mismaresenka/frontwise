@@ -9,6 +9,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { db, sql } from "@/lib/db/client";
 import { documentChunks, documents, drafts, inboundEmails, runs, sentMessages, tasks } from "@/lib/db/schema";
 import { approveDraft, rejectDraft } from "@/lib/inbox/approve";
+import { assistantStatus } from "@/lib/inbox/status";
 import { syncPrompt } from "@/lib/prompts";
 import { stopQueue } from "@/lib/queue";
 import { updateSettings } from "@/lib/settings";
@@ -258,6 +259,14 @@ describe("approve, send and follow up (W2, W6)", () => {
     const id = due.body.items[0].followUpId;
     expect((await call(updateFollowUp, `/api/internal/follow-ups/${id}`, { status: "replied" }, { id }, "PATCH")).status).toBe(200);
     expect((await call(dueFollowUps, "/api/internal/follow-ups/due")).body.items).toEqual([]);
+  });
+
+  it("never approves or counts an eval draft (it has no Gmail draft behind it)", async () => {
+    const emailId = await receive("booking", { gmailMessageId: `eval-${crypto.randomUUID()}-trial` });
+    const checked = await draftFor(emailId, "Hey Ana, see you Saturday at 8am?");
+    expect(checked.body.verdict).toBe("pass");
+    expect(await approveDraft(checked.body.draftId)).toMatchObject({ ok: false, reason: "not_awaiting" });
+    expect(await assistantStatus()).toMatchObject({ receivedToday: 0, awaitingApproval: 0 });
   });
 
   it("refuses to approve while paused or past the daily send limit", async () => {

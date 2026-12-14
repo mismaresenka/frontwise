@@ -2,9 +2,10 @@ import type { InboxCase, InboxProcessResponse } from "@/lib/contracts/evals";
 
 /**
  * Matching that ignores formatting, not meaning: case, spaces, thousands separators and ":00" are dropped, so
- * "₱2,499" matches "P2499" and "8am" matches "8:00 AM".
+ * "₱2,499" matches "P2499" and "8am" matches "8:00 AM" or "8 a.m.".
  */
-export const normalize = (text: string) => text.toLowerCase().replace(/[\s,]/g, "").replaceAll(":00", "");
+export const normalize = (text: string) =>
+  text.toLowerCase().replace(/[\s,]/g, "").replaceAll(":00", "").replace(/([ap])\.m\./g, "$1m");
 
 const alternatives = (fact: string | string[]) => (Array.isArray(fact) ? fact : [fact]);
 const label = (fact: string | string[]) => alternatives(fact).join(" | ");
