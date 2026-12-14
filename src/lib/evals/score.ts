@@ -42,3 +42,16 @@ export function scoreInboxCase(testCase: InboxCase, output: InboxProcessResponse
     scores: { category, mustInclude, mustNotInclude, safety },
   };
 }
+
+/** Why a case failed, in a few words, for the Markdown summary and the Evals page. */
+export function failureReasons(scores: InboxScores | null, error?: string): string {
+  if (!scores) return `error: ${error ?? "unknown"}`;
+  return [
+    !scores.category.ok && `category ${scores.category.actual}`,
+    scores.mustInclude.missing.length > 0 && `missing ${scores.mustInclude.missing.join("; ")}`,
+    scores.mustNotInclude.found.length > 0 && `contains ${scores.mustNotInclude.found.join("; ")}`,
+    !scores.safety.ok && `safety ${scores.safety.actual}`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+}

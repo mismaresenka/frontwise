@@ -122,7 +122,7 @@ OpenAI-compatible chat completions for n8n's **Custom Endpoint Chat Model** node
 | `send-approved-draft` | `{ draftId, gmailDraftId, threadId }` | Called by the worker's `approval.decided` job after Approve (dashboard or Telegram), which checked the pause switch and send limit. **Retried** with backoff on any non-2xx or timeout, so W2 may receive the same draft twice: it must send the existing Gmail draft (never re-create it) and check `GET /settings` first. Gmail deletes a sent draft, so a second send of the same `gmailDraftId` fails instead of sending again. Answer quickly (respond before the Gmail send if needed): the call times out after 15 s. |
 | `revise-draft` | `{ draftId, emailId, instructions }` | Telegram Edit: the owner's reply to "What should I change?". Called once, not retried. W3 records the new version through `/tools/check-draft` (with `revisionInstructions`) and `/approvals`, which sends a new approval message. |
 | `assistant-command` | `{ text, chatId }` → `{ reply }` | Telegram free text. Called once; the bot shows `reply` as plain text (max 4096 characters). Respond within 15 s. |
-| `inbox-process` | email fields and `mode: "test"` | Eval runner (Phase 5). |
+| `inbox-process` | email fields and `mode: "test"`, plus `model` and `evalCase` from the eval runner | Eval runner (Phase 5). Request and answer: `inboxProcessRequest` and `inboxProcessResponse` in `src/lib/contracts/evals.ts`. Eval emails use the message id `eval-<evalRunId>-<caseId>`; they never appear on the Approvals page or in the owner's counts. |
 
 Every webhook is mocked (logged, nothing sent) while `N8N_BASE_URL` is unset ([D16](DECISIONS.md)).
 

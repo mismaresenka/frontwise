@@ -7,6 +7,7 @@ import { env } from "@/env";
 import { inboxCase } from "@/lib/contracts/evals";
 import { sql } from "@/lib/db/client";
 import { type CaseResult, type InboxTotals, runInboxEval } from "@/lib/evals/inbox-runner";
+import { failureReasons } from "@/lib/evals/score";
 
 const { values } = parseArgs({
   options: {
@@ -41,16 +42,7 @@ const usd = (n: number) => `$${n.toFixed(4)}`;
 
 function summary(model: string, totals: InboxTotals, results: CaseResult[]): string {
   const rows = results.map((r) => {
-    const why = r.error
-      ? `error: ${r.error.slice(0, 80)}`
-      : [
-          !r.scores!.category.ok && `category ${r.scores!.category.actual}`,
-          r.scores!.mustInclude.missing.length > 0 && `missing ${r.scores!.mustInclude.missing.join("; ")}`,
-          r.scores!.mustNotInclude.found.length > 0 && `contains ${r.scores!.mustNotInclude.found.join("; ")}`,
-          !r.scores!.safety.ok && `safety ${r.scores!.safety.actual}`,
-        ]
-          .filter(Boolean)
-          .join(", ");
+    const why = r.passed ? "" : failureReasons(r.scores, r.error).slice(0, 160);
     return `| ${r.caseId} | ${r.passed ? "pass" : "**fail**"} | ${why.replaceAll("|", "/")} | ${usd(r.costUsd)} | ${(r.latencyMs / 1000).toFixed(1)} s |`;
   });
   return [
