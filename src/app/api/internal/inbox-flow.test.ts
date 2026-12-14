@@ -266,7 +266,7 @@ describe("approve, send and follow up (W2, W6)", () => {
     const checked = await draftFor(emailId, "Hey Ana, see you Saturday at 8am?");
     expect(checked.body.verdict).toBe("pass");
     expect(await approveDraft(checked.body.draftId)).toMatchObject({ ok: false, reason: "not_awaiting" });
-    expect(await assistantStatus()).toMatchObject({ receivedToday: 0, awaitingApproval: 0 });
+    expect(await assistantStatus()).toMatchObject({ receivedToday: 0, awaitingApproval: 0, failedRunsToday: 0 });
   });
 
   it("refuses to approve while paused or past the daily send limit", async () => {

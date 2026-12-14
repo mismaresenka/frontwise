@@ -15,6 +15,7 @@ export type AssistantStatus = {
   dailySendLimit: number;
   spendTodayUsd: number;
   dailySpendCapUsd: number;
+  failedRunsToday: number;
 };
 
 /**
@@ -25,7 +26,7 @@ export type AssistantStatus = {
 export async function assistantStatus(): Promise<AssistantStatus> {
   const tz = await getDisplayTimezone();
   const startOfDay = dsql`(date_trunc('day', now() at time zone ${tz}) at time zone ${tz})`;
-  const [settings, [received], [awaiting], [held], sentToday, [spend]] = await Promise.all([
+  const [settings, [received], [awaiting], [held], sentToday, [spend], [failed]] = await Promise.all([
     getSettings(),
     db.select({ n: count() }).from(inboundEmails).where(and(gte(inboundEmails.receivedAt, startOfDay), notEvalEmail())),
     db
@@ -39,6 +40,10 @@ export async function assistantStatus(): Promise<AssistantStatus> {
       .select({ usd: sum(runs.costUsd).mapWith(Number) })
       .from(runs)
       .where(gte(runs.createdAt, startOfDay)),
+    db
+      .select({ n: count() })
+      .from(runs)
+      .where(and(gte(runs.createdAt, startOfDay), eq(runs.status, "failed"))),
   ]);
   return {
     paused: settings.assistantPaused,
@@ -49,5 +54,6 @@ export async function assistantStatus(): Promise<AssistantStatus> {
     dailySendLimit: settings.dailySendLimit,
     spendTodayUsd: spend?.usd ?? 0,
     dailySpendCapUsd: settings.dailySpendCapUsd,
+    failedRunsToday: failed?.n ?? 0,
   };
 }
