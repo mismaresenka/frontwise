@@ -44,6 +44,18 @@ The first `pnpm dev:up` builds the image and can take several minutes (longer on
 
 Stop everything with `pnpm dev:down`. To run the app on the host instead of in a container, use `pnpm dev` (and `pnpm worker` in a second terminal).
 
+### After pulling changes from another machine
+
+1. Run `pnpm install`, `pnpm env:supabase` and `pnpm db:migrate`.
+2. If `package.json` or `pnpm-lock.yaml` changed, the `app` and `worker` containers still hold their old `node_modules` in volumes, and you'll see "Module not found".
+   - **Docker:** `node scripts/compose.mjs up -d --build --force-recreate --renew-anon-volumes app worker`
+   - **Podman:** podman-compose names these volumes and reattaches them to new containers, so remove them first. Run this in PowerShell:
+     ```powershell
+     podman rm -f frontwise_app_1 frontwise_worker_1
+     podman volume ls --format "{{.Name}}" | Select-String "^frontwise_(app|worker)_" | ForEach-Object { podman volume rm $_.ToString() }
+     node --env-file-if-exists=.env scripts/compose.mjs up -d --build app worker
+     ```
+
 ## Scripts
 
 | Script | What it does |
