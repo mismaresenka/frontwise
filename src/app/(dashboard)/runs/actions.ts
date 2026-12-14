@@ -7,6 +7,7 @@ import { db } from "@/lib/db/client";
 import { runs } from "@/lib/db/schema";
 import { logger } from "@/lib/logger";
 import { callWebhook } from "@/lib/n8n/client";
+import { requeueFailedJob } from "@/lib/queue";
 import { startRun } from "@/lib/runs";
 import { requireOwner } from "@/lib/supabase/server";
 
@@ -20,6 +21,19 @@ export async function retryRun(_prev: RetryState, formData: FormData): Promise<R
   const [run] = await db.select().from(runs).where(eq(runs.id, runId));
   if (!run) return { ok: false, message: "That run no longer exists." };
   if (run.status !== "failed") return { ok: false, message: "Only failed runs can be retried." };
+
+  // A worker job is retried here, by queueing it again; everything else is n8n's to retry.
+  if (run.kind === "worker_job") {
+    try {
+      const jobId = await requeueFailedJob(run.payload);
+      if (!jobId) return { ok: false, message: "This run doesn't hold a job that can be queued again." };
+      logger.info({ runId, jobId }, "failed worker job queued again");
+      return { ok: true, message: "Queued again. If it fails again, a new failed run will appear." };
+    } catch (err) {
+      logger.error({ err, runId }, "could not queue the failed job again");
+      return { ok: false, message: "Couldn't queue the job. Check that the database is reachable, then try again." };
+    }
+  }
 
   try {
     const result = await callWebhook("retry-run", { runId: run.id, kind: run.kind, payload: run.payload ?? {} });

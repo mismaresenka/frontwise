@@ -1,6 +1,14 @@
 import { PgBoss } from "pg-boss";
 import { env } from "@/env";
-import type { AlertsNotifyJob, ApprovalDecidedJob, TelegramSendJob } from "@/lib/contracts/jobs";
+import { z } from "zod";
+import {
+  type AlertsNotifyJob,
+  alertsNotifyJob,
+  type ApprovalDecidedJob,
+  approvalDecidedJob,
+  type TelegramSendJob,
+  telegramSendJob,
+} from "@/lib/contracts/jobs";
 import { logger } from "@/lib/logger";
 
 /** Queue names from BUILD_PLAN Phase 4. Next.js only sends; the worker (src/worker) consumes them. */
@@ -55,4 +63,20 @@ export async function stopQueue(): Promise<void> {
   const boss = await store.frontwiseBoss?.catch(() => undefined);
   store.frontwiseBoss = undefined;
   await boss?.stop({ graceful: false });
+}
+
+const JOB_SCHEMAS = {
+  [QUEUES.telegramSend]: telegramSendJob,
+  [QUEUES.approvalDecided]: approvalDecidedJob,
+  [QUEUES.alertsNotify]: alertsNotifyJob,
+} as const;
+const failedJobPayload = z.object({ queue: z.enum(Object.values(QUEUES)), data: z.unknown() });
+
+/** Queues a failed job again from its `worker_job` run payload. Returns null if the payload isn't a valid job. */
+export async function requeueFailedJob(payload: unknown): Promise<string | null> {
+  const failed = failedJobPayload.safeParse(payload);
+  if (!failed.success) return null;
+  const data = JOB_SCHEMAS[failed.data.queue].safeParse(failed.data.data);
+  if (!data.success) return null;
+  return enqueue(failed.data.queue, data.data as never);
 }

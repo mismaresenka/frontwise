@@ -44,6 +44,18 @@ The first `pnpm dev:up` builds the image and can take several minutes (longer on
 
 Stop everything with `pnpm dev:down`. To run the app on the host instead of in a container, use `pnpm dev` (and `pnpm worker` in a second terminal).
 
+### After pulling changes from another machine
+
+1. Run `pnpm install`, `pnpm env:supabase` and `pnpm db:migrate`.
+2. If `package.json` or `pnpm-lock.yaml` changed, the `app` and `worker` containers still hold their old `node_modules` in volumes, and you'll see "Module not found".
+   - **Docker:** `node scripts/compose.mjs up -d --build --force-recreate --renew-anon-volumes app worker`
+   - **Podman:** podman-compose names these volumes and reattaches them to new containers, so remove them first. Run this in PowerShell:
+     ```powershell
+     podman rm -f frontwise_app_1 frontwise_worker_1
+     podman volume ls --format "{{.Name}}" | Select-String "^frontwise_(app|worker)_" | ForEach-Object { podman volume rm $_.ToString() }
+     node --env-file-if-exists=.env scripts/compose.mjs up -d --build app worker
+     ```
+
 ## Scripts
 
 | Script | What it does |
@@ -54,6 +66,7 @@ Stop everything with `pnpm dev:down`. To run the app on the host instead of in a
 | `pnpm db:generate` | Generate a SQL migration from `src/lib/db/schema.ts` into `drizzle/` |
 | `pnpm db:migrate` | Apply migrations |
 | `pnpm db:seed` | Seed the demo business, app settings, prompts, knowledge documents (needs Ollama running) and owner login. Safe to rerun |
+| `pnpm eval:inbox --model <id> [--model <id>] [--only <case,ids>]` | Run the 30 emails in `evals/inbox.jsonl` through W1 in test mode, once per model (W1 must be active in n8n; costs real OpenRouter credit, about $0.01 per email). Results go to the Evals page and `evals/results/` |
 | `pnpm env:supabase` | Copy this machine's local Supabase anon and service role keys into `.env`. Run it after switching machines |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | The checks CI runs. `pnpm test` needs Supabase running: it creates and migrates its own `frontwise_test` database |
 | `pnpm smoke` | Sign-in and page smoke test against the running app |

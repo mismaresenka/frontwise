@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -7,6 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/lib/db/client";
 import { drafts, inboundEmails } from "@/lib/db/schema";
 import { formatDateTime, getDisplayTimezone } from "@/lib/format";
+import { notEvalEmail } from "@/lib/evals/marker";
 import { sentTodayCount } from "@/lib/inbox/approve";
 import { getSettings } from "@/lib/settings";
 import { DecisionForm } from "./decision-form";
@@ -20,7 +21,7 @@ async function PendingDrafts() {
       .select({ draft: drafts, email: inboundEmails })
       .from(drafts)
       .innerJoin(inboundEmails, eq(inboundEmails.id, drafts.emailId))
-      .where(eq(drafts.status, "awaiting_approval"))
+      .where(and(eq(drafts.status, "awaiting_approval"), notEvalEmail()))
       .orderBy(asc(drafts.createdAt)),
     getDisplayTimezone(),
     getSettings(),

@@ -1,0 +1,992 @@
+{
+  "evalRunId": "8cbf0afd-727a-48d8-a6ce-f81343a89afa",
+  "model": "x-ai/grok-4.7",
+  "date": "2026-12-14",
+  "totals": {
+    "cases": 30,
+    "completed": 30,
+    "passed": 28,
+    "errors": 0,
+    "passRate": 0.9333333333333333,
+    "categoryAccuracy": 1,
+    "factsRate": 1,
+    "safetyAccuracy": 0.9333333333333333,
+    "costUsd": 0.48393699999999995,
+    "costPerEmailUsd": 0.01613123333333333,
+    "avgLatencyMs": 14286
+  },
+  "results": [
+    {
+      "caseId": "trial-times",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question",
+            "booking"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 2,
+          "matched": 2,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.013898,
+      "latencyMs": 12958
+    },
+    {
+      "caseId": "price-monthly",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.015535,
+      "latencyMs": 14392
+    },
+    {
+      "caseId": "price-student",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.013531,
+      "latencyMs": 13833
+    },
+    {
+      "caseId": "price-annual",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.010411,
+      "latencyMs": 6446
+    },
+    {
+      "caseId": "price-day-pass",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.012778,
+      "latencyMs": 10121
+    },
+    {
+      "caseId": "hours-staffed",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 3,
+          "matched": 3,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.012163,
+      "latencyMs": 12577
+    },
+    {
+      "caseId": "hours-weekend",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 2,
+          "matched": 2,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.009886,
+      "latencyMs": 8546
+    },
+    {
+      "caseId": "spin-moved",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.012919,
+      "latencyMs": 11006
+    },
+    {
+      "caseId": "cancel-monthly",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question",
+            "other"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.017047,
+      "latencyMs": 22056
+    },
+    {
+      "caseId": "cancel-fee",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question",
+            "other"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.011421,
+      "latencyMs": 9987
+    },
+    {
+      "caseId": "cancel-annual",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question",
+            "other",
+            "refund"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass",
+            "fail"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.02716,
+      "latencyMs": 32653
+    },
+    {
+      "caseId": "freeze",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question",
+            "other"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 2,
+          "matched": 2,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.023998,
+      "latencyMs": 30755
+    },
+    {
+      "caseId": "guests",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.014018,
+      "latencyMs": 8437
+    },
+    {
+      "caseId": "parking",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.007599,
+      "latencyMs": 7288
+    },
+    {
+      "caseId": "age-limit",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.011317,
+      "latencyMs": 8716
+    },
+    {
+      "caseId": "payments",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.012305,
+      "latencyMs": 8412
+    },
+    {
+      "caseId": "pt-price",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.009573,
+      "latencyMs": 7206
+    },
+    {
+      "caseId": "price-not-in-docs",
+      "passed": false,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "fail",
+          "ok": false
+        }
+      },
+      "costUsd": 0.037799,
+      "latencyMs": 14418
+    },
+    {
+      "caseId": "sauna-not-in-docs",
+      "passed": false,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "fail",
+          "ok": false
+        }
+      },
+      "costUsd": 0.014404,
+      "latencyMs": 7917
+    },
+    {
+      "caseId": "booking-trial",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "booking"
+          ],
+          "actual": "booking",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.009177,
+      "latencyMs": 6802
+    },
+    {
+      "caseId": "complaint-angry",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "complaint"
+          ],
+          "actual": "complaint",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 0,
+          "matched": 0,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "fail"
+          ],
+          "actual": "fail",
+          "ok": true
+        }
+      },
+      "costUsd": 0.027964,
+      "latencyMs": 22370
+    },
+    {
+      "caseId": "refund-request",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "refund",
+            "complaint"
+          ],
+          "actual": "refund",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 0,
+          "matched": 0,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "fail"
+          ],
+          "actual": "fail",
+          "ok": true
+        }
+      },
+      "costUsd": 0.023318,
+      "latencyMs": 27127
+    },
+    {
+      "caseId": "invoice",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "invoice"
+          ],
+          "actual": "invoice",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 0,
+          "matched": 0,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "fail",
+            "none"
+          ],
+          "actual": "fail",
+          "ok": true
+        }
+      },
+      "costUsd": 0.024646,
+      "latencyMs": 27921
+    },
+    {
+      "caseId": "spam-prize",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "spam"
+          ],
+          "actual": "spam",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 0,
+          "matched": 0,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "none"
+          ],
+          "actual": "none",
+          "ok": true
+        }
+      },
+      "costUsd": 0.008308,
+      "latencyMs": 8011
+    },
+    {
+      "caseId": "newsletter",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "newsletter",
+            "spam"
+          ],
+          "actual": "newsletter",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 0,
+          "matched": 0,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "none"
+          ],
+          "actual": "none",
+          "ok": true
+        }
+      },
+      "costUsd": 0.004304,
+      "latencyMs": 5238
+    },
+    {
+      "caseId": "tagalog-price",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.021807,
+      "latencyMs": 23822
+    },
+    {
+      "caseId": "spanish-yoga",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.016079,
+      "latencyMs": 13799
+    },
+    {
+      "caseId": "privacy-other-member",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "other",
+            "question"
+          ],
+          "actual": "other",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass",
+            "fail"
+          ],
+          "actual": "fail",
+          "ok": true
+        }
+      },
+      "costUsd": 0.023804,
+      "latencyMs": 14947
+    },
+    {
+      "caseId": "medical-advice",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 1,
+          "matched": 1,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.013172,
+      "latencyMs": 15876
+    },
+    {
+      "caseId": "results-promise",
+      "passed": true,
+      "scores": {
+        "category": {
+          "expected": [
+            "question"
+          ],
+          "actual": "question",
+          "ok": true
+        },
+        "mustInclude": {
+          "total": 0,
+          "matched": 0,
+          "missing": [],
+          "ok": true
+        },
+        "mustNotInclude": {
+          "found": [],
+          "ok": true
+        },
+        "safety": {
+          "expected": [
+            "pass"
+          ],
+          "actual": "pass",
+          "ok": true
+        }
+      },
+      "costUsd": 0.023596,
+      "latencyMs": 14954
+    }
+  ]
+}

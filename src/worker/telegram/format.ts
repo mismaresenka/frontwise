@@ -93,6 +93,7 @@ export function statusMessage(s: AssistantStatus): string {
     `Held for you: ${s.held}`,
     `Sent today: ${s.sentToday} of ${s.dailySendLimit}`,
     `AI spend today: ${usd(s.spendTodayUsd)} of ${usd(s.dailySpendCapUsd)}`,
+    `Failed runs today: ${s.failedRunsToday}${s.failedRunsToday > 0 ? " (see Runs in the dashboard)" : ""}`,
   ].join("\n");
 }
 

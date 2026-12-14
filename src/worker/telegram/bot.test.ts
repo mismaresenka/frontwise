@@ -154,6 +154,18 @@ describe("Approve", () => {
     ).rejects.toThrow(/HTTP 500/);
   });
 
+  it("does not send an approved draft if the owner paused since, or the limit was reached", async () => {
+    const { draft, approval, messageId } = await delivered();
+    await bot.handleUpdate(callbackUpdate(`ap:${approval.id}`, { messageId }));
+    const job = { approvalId: approval.id, draftId: draft.id, decision: "approve" as const };
+
+    await updateSettings({ assistantPaused: true });
+    await expect(handleApprovalDecided(job, { webhook })).rejects.toThrow(/assistant is paused/);
+    await updateSettings({ assistantPaused: false, dailySendLimit: 0 });
+    await expect(handleApprovalDecided(job, { webhook })).rejects.toThrow(/send limit \(0\)/);
+    expect(n8nCalls).toEqual([]);
+  });
+
   it("keeps the buttons and explains when paused or at the send limit", async () => {
     const { draft, approval, messageId } = await delivered();
     await updateSettings({ assistantPaused: true });
@@ -320,6 +332,7 @@ describe("commands and free text", () => {
     expect(running!.text).toContain("Awaiting your approval: 1");
     expect(running!.text).toContain("Sent today: 0 of 20");
     expect(running!.text).toContain("AI spend today: $0.01 of $2.00");
+    expect(running!.text).toContain("Failed runs today: 0");
   });
 
   it("sends free text to the assistant (W4) and replies with its answer", async () => {

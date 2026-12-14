@@ -1,0 +1,869 @@
+{
+  "name": "W1 Inbox",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "inbox-process",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -368,
+        512
+      ],
+      "id": "c8a1e17a-c7c3-4716-89cd-8e2c7f0604d0",
+      "name": "Webhook",
+      "webhookId": "48a83316-6843-4b95-b20c-d06869394e04",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "7KaB1nPazt5ztMwU",
+          "name": "frontwise-webhook"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "26756aa2-ee57-449a-a0f9-aeec8f90b59f",
+              "name": "mode",
+              "value": "test",
+              "type": "string"
+            },
+            {
+              "id": "a1ab54a4-d8c5-493c-84fd-9e6e86273f3d",
+              "name": "=businessSlug",
+              "value": "={{ $json.body.businessSlug }}",
+              "type": "string"
+            },
+            {
+              "id": "311eb9c2-77bc-4d7b-953e-869cfdba28d4",
+              "name": "=gmailMessageId",
+              "value": "={{ $json.body.gmailMessageId }}",
+              "type": "string"
+            },
+            {
+              "id": "ef05023b-de4a-400b-b262-d924c39b7494",
+              "name": "=gmailThreadId",
+              "value": "={{ $json.body.gmailThreadId }}",
+              "type": "string"
+            },
+            {
+              "id": "33617bb8-74ea-4f9d-b752-9fd996c8c8ed",
+              "name": "=fromEmail",
+              "value": "={{ $json.body.fromEmail }}",
+              "type": "string"
+            },
+            {
+              "id": "8619ddd9-50d8-4dd9-a6c5-762c4c106ae9",
+              "name": "=fromName",
+              "value": "={{ $json.body.fromName ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "bf8569a5-3598-4c63-b1b2-e73bdaa086fa",
+              "name": "=replyTo",
+              "value": "={{ $json.body.replyTo ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a8638417-7480-40db-b9f2-2fb7048e3fbf",
+              "name": "=subject",
+              "value": "={{ $json.body.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "b80d1e10-27f1-4f17-bc9e-e7eebae6debc",
+              "name": "=bodyText",
+              "value": "={{ $json.body.bodyText }}",
+              "type": "string"
+            },
+            {
+              "id": "eb0d600f-2c04-47b6-aeac-7725083ef170",
+              "name": "=receivedAt",
+              "value": "={{ $json.body.receivedAt }}",
+              "type": "string"
+            },
+            {
+              "id": "ab9f747d-fad7-4096-897b-3fbc3a80e9f5",
+              "name": "=model",
+              "value": "={{ $json.body.model ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "c568a179-2f61-4d16-9f9e-ef4aa6f15b4d",
+              "name": "evalCase",
+              "value": "={{ $json.body.evalCase ?? '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -144,
+        512
+      ],
+      "id": "283e9326-b7d6-4fe2-a6f2-203ce7cfc0ce",
+      "name": "From webhook"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        80,
+        512
+      ],
+      "id": "1f5833dd-59e1-4fc4-9e97-4a6a7331f081",
+      "name": "Start"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \n  \"action\": \"start\",\n  \"kind\": \"inbox_agent\",\n  \"externalId\": \"{{ $execution.id }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        304,
+        512
+      ],
+      "id": "86be5a66-dc4d-4b8e-a17c-97a40838af18",
+      "name": "Run start",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "YnOLZomickIRzTh9",
+          "name": "frontwise-internal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/emails",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n    businessSlug: $('Start').item.json.businessSlug,\n    gmailMessageId: $('Start').item.json.gmailMessageId,\n    gmailThreadId: $('Start').item.json.gmailThreadId,\n    fromEmail: $('Start').item.json.fromEmail,\n    fromName: $('Start').item.json.fromName || null,\n    replyTo: $('Start').item.json.replyTo || null,\n    subject: $('Start').item.json.subject,\n    bodyText: $('Start').item.json.bodyText,\n    receivedAt: $('Start').item.json.receivedAt,\n    source: $('Start').item.json.mode === 'test' ? 'test' : 'gmail'\n  }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        528,
+        512
+      ],
+      "id": "b5349918-fde4-46cc-8382-84b3de110bfe",
+      "name": "Register email",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "YnOLZomickIRzTh9",
+          "name": "frontwise-internal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.statusCode }}",
+                    "rightValue": 423,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "758df123-23f2-4443-b8fd-fbfbd1f537bf"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "paused"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "4ac9d656-464e-41b7-8f33-4f2816b4a8ec",
+                    "leftValue": "={{ $json.body.status }}",
+                    "rightValue": "duplicate",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "duplicate"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "58df907b-265c-422c-81c1-ddbd997e40bc",
+                    "leftValue": "={{ $json.statusCode }}",
+                    "rightValue": 400,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "error"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "new"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        752,
+        480
+      ],
+      "id": "ad02aeef-6fab-4216-af56-66262f543881",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"paused\": \"true\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        976,
+        224
+      ],
+      "id": "2c01ec0c-1a15-465f-bb0f-2353dab5ed29",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"duplicate\": \"true\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        976,
+        416
+      ],
+      "id": "430b2850-5cd8-4391-b579-5fa924c7c074",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "url": "=http://host.docker.internal:3000/api/internal/prompts/inbox-agent?businessSlug={{ $('Start').item.json.businessSlug }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        976,
+        608
+      ],
+      "id": "67dd2f8a-1a0b-42df-b4d2-cb09257ab470",
+      "name": "Get prompt",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "YnOLZomickIRzTh9",
+          "name": "frontwise-internal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "frontwise",
+          "mode": "id"
+        },
+        "headers": {
+          "header": [
+            {
+              "name": "x-frontwise-job",
+              "value": "inbox_agent"
+            },
+            {
+              "name": "x-frontwise-email-id",
+              "value": "={{ $('Register email').item.json.body.emailId }}"
+            },
+            {
+              "name": "x-frontwise-model",
+              "value": "={{ $('Start').item.json.model }}"
+            },
+            {
+              "name": "x-frontwise-eval",
+              "value": "={{ $('Start').item.json.evalCase }}"
+            }
+          ]
+        },
+        "extraBody": "=",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatCustomEndpoint",
+      "typeVersion": 1,
+      "position": [
+        1216,
+        848
+      ],
+      "id": "b9c4aff3-d231-4357-a0f8-ec8d001c3d41",
+      "name": "Custom Endpoint Chat Model",
+      "credentials": {
+        "customModelEndpointApi": {
+          "id": "3DgcB7vesxdBsq1U",
+          "name": "frontwise-llm"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": " {\n    \"type\": \"object\",\n    \"required\": [\"classification\", \"draft\", \"proposedActions\"],\n    \"properties\": {\n      \"classification\": {\n        \"type\": \"object\",\n        \"required\": [\"category\", \"urgency\", \"needsReply\", \"summary\"],\n        \"properties\": {\n          \"category\": { \"type\": \"string\", \"enum\": [\"booking\", \"question\", \"complaint\", \"refund\", \"invoice\", \"spam\", \"newsletter\", \"other\"] },\n          \"urgency\": { \"type\": \"string\", \"enum\": [\"low\", \"normal\", \"high\"] },\n          \"needsReply\": { \"type\": \"boolean\" },\n          \"summary\": { \"type\": \"string\" },\n          \"extracted\": {\n            \"type\": \"object\",\n            \"properties\": {\n              \"names\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n              \"requestedTimes\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } },\n              \"amounts\": { \"type\": \"array\", \"items\": { \"type\": \"string\" } }\n            }\n          },\n          \"confidence\": { \"type\": \"number\", \"minimum\": 0, \"maximum\": 1 }\n        }\n      },\n      \"draft\": {\n        \"type\": [\"object\", \"null\"],\n        \"required\": [\"body\", \"citations\"],\n        \"properties\": {\n          \"body\": { \"type\": \"string\" },\n          \"citations\": {\n            \"type\": \"array\",\n            \"items\": {\n              \"type\": \"object\",\n              \"required\": [\"chunkId\", \"quote\"],\n              \"properties\": { \"chunkId\": { \"type\": \"string\" }, \"quote\": { \"type\": \"string\" } }\n            }\n          }\n        }\n      },\n      \"proposedActions\": {\n        \"type\": \"array\",\n        \"items\": {\n          \"type\": \"object\",\n          \"required\": [\"type\", \"title\"],\n          \"properties\": { \"type\": { \"type\": \"string\" }, \"title\": { \"type\": \"string\" }, \"dueAt\": { \"type\": \"string\" } }\n          }\n      }\n    }\n  }"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1472,
+        848
+      ],
+      "id": "1800f8f5-21e6-4f88-a8ca-d499a7a9c5e8",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Searches Voltline Fitness's own documents. Use it for every fact in a reply: prices, class\n  times, policies, dates, contact details. Returns the best matching passages with chunkId, content,\n  heading, effectiveDate and superseded.",
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/tools/knowledge-search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "businessSlug",
+              "value": "voltline-fitness"
+            },
+            {
+              "name": "query",
+              "value": "={{ $fromAI('query', 'A short search query, for example: trial class times', 'string') }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.5,
+      "position": [
+        1344,
+        848
+      ],
+      "id": "45709cad-bd15-41a3-a11e-1e3feb64d900",
+      "name": "knowledge_search",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "YnOLZomickIRzTh9",
+          "name": "frontwise-internal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=From: {{ $('Start').item.json.fromName }} <{{ $('Start').item.json.fromEmail }}>\nSubject: {{ $('Start').item.json.subject }}\nReceived: {{ $('Start').item.json.receivedAt }}\n\n{{ $('Start').item.json.bodyText }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "={{ $('Get prompt').item.json.body }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1264,
+        608
+      ],
+      "id": "670462fb-a037-47b1-9da1-1fee48612a82",
+      "name": "Inbox agent"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://host.docker.internal:3000/api/internal/emails/{{ $('Register email').item.json.body.emailId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('Inbox agent').item.json.output.classification) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1664,
+        608
+      ],
+      "id": "c43cbd4f-be94-4b66-bdeb-533e23feb564",
+      "name": "Save classification",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "YnOLZomickIRzTh9",
+          "name": "frontwise-internal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "d3c293a5-9f18-4fa9-a6a5-bb2bff37ba5f",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "drafting",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            },
+            {
+              "id": "058fab58-1329-48be-ad11-fa0735bb77ca",
+              "leftValue": "={{ $('Inbox agent').item.json.output.draft }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1888,
+        608
+      ],
+      "id": "6a0a97c5-95c7-49d3-91d5-7be078785ed2",
+      "name": "Needs draft?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/tools/check-draft",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n    emailId: $('Register email').item.json.body.emailId,\n    body: $('Inbox agent').item.json.output.draft.body,\n    citations: $('Inbox agent').item.json.output.draft.citations,\n    to: [ $('Start').item.json.replyTo || $('Start').item.json.fromEmail ]\n  }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2112,
+        544
+      ],
+      "id": "526ea10e-8e31-40b8-822e-66f67b62fd48",
+      "name": "Check draft",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "YnOLZomickIRzTh9",
+          "name": "frontwise-internal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "29e2a8c9-c7c0-489f-82b3-3f0555c6a4a7",
+              "leftValue": "={{ $('Start').item.json.mode }}",
+              "rightValue": "test",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        2336,
+        608
+      ],
+      "id": "c6593428-94b9-4a65-8160-49e35f2c303d",
+      "name": "Is test?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ action: 'finish', runId: $('Run start').item.json.runId }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2560,
+        608
+      ],
+      "id": "182b4036-d3fa-4237-a954-c366b115318f",
+      "name": "Run finish",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "YnOLZomickIRzTh9",
+          "name": "frontwise-internal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({\n    emailId: $('Register email').item.json.body.emailId,\n    classification: $('Inbox agent').item.json.output.classification,\n    classifyStatus: $('Save classification').item.json.status,\n    draft: $('Inbox agent').item.json.output.draft,\n    check: $('Check draft').isExecuted ? $('Check draft').item.json : null,\n    proposedActions: $('Inbox agent').item.json.output.proposedActions\n  }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        2784,
+        608
+      ],
+      "id": "09ee70e3-9ed0-4720-9df9-2066acefb028",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Register email failed: HTTP {{ $json.statusCode }}"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        976,
+        800
+      ],
+      "id": "2e8c7f55-73b7-4fab-bf6b-baeb3a3aed31",
+      "name": "Stop and Error"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "From webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "From webhook": {
+      "main": [
+        [
+          {
+            "node": "Start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Run start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run start": {
+      "main": [
+        [
+          {
+            "node": "Register email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Register email": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get prompt": {
+      "main": [
+        [
+          {
+            "node": "Inbox agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Custom Endpoint Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Inbox agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Inbox agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "knowledge_search": {
+      "ai_tool": [
+        [
+          {
+            "node": "Inbox agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Inbox agent": {
+      "main": [
+        [
+          {
+            "node": "Save classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save classification": {
+      "main": [
+        [
+          {
+            "node": "Needs draft?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs draft?": {
+      "main": [
+        [
+          {
+            "node": "Check draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Is test?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check draft": {
+      "main": [
+        [
+          {
+            "node": "Is test?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is test?": {
+      "main": [
+        [
+          {
+            "node": "Run finish",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run finish": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "Uj0vNG2oNaIfdMJH",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "60b71221-b4a1-4cae-9fd2-1e391d797e4d",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a6dfe72f363e486a012b0ffd197efabe2cae5590c4fe1949945840b863924be2"
+  },
+  "nodeGroups": [],
+  "id": "SV7vOdyGXrzHOfsN",
+  "tags": []
+}

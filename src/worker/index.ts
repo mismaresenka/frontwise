@@ -9,6 +9,7 @@ import { QUEUES, retryPolicy, type QueueName } from "../lib/queue";
 import { handleAlertsNotify } from "./jobs/alerts-notify";
 import { handleApprovalDecided } from "./jobs/approval-decided";
 import { handleTelegramSend } from "./jobs/telegram-send";
+import { errorText, recordFinalFailure } from "./failures";
 import { createBot } from "./telegram/bot";
 
 const log = logger.child({ component: "worker" });
@@ -19,16 +20,32 @@ async function main() {
   await boss.start();
   for (const name of Object.values(QUEUES)) await boss.createQueue(name, retryPolicy);
 
-  /** Parses each job before handling it. A malformed payload is logged and dropped: retrying it can't help. */
+  /**
+   * Parses each job before handling it. A malformed payload is logged and dropped: retrying it can't help.
+   * A throw fails the job and pg-boss retries it with backoff; the final failure becomes a failed run and an alert.
+   */
   async function consume<S extends z.ZodType>(name: QueueName, schema: S, handle: (data: z.infer<S>) => Promise<void>) {
-    await boss.work(name, async (jobs) => {
+    await boss.work(name, { includeMetadata: true }, async (jobs) => {
       for (const job of jobs) {
         const parsed = schema.safeParse(job.data);
         if (!parsed.success) {
           log.error({ queue: name, jobId: job.id, issues: parsed.error.issues }, "dropped a malformed job");
           continue;
         }
-        await handle(parsed.data); // a throw fails the job; pg-boss retries it with backoff
+        try {
+          await handle(parsed.data);
+        } catch (err) {
+          const attempts = job.retryCount + 1;
+          const final = job.retryCount >= job.retryLimit;
+          log.warn({ queue: name, jobId: job.id, attempts, final, error: errorText(err) }, "job failed");
+          if (final) {
+            await recordFinalFailure({ queue: name, jobId: job.id, data: job.data, attempts, error: err }).catch(
+              (recordErr: unknown) => log.error({ err: recordErr, jobId: job.id }, "could not record the failed job"),
+            );
+          }
+          // pg-boss stores the thrown error on the job, so it gets the redacted text too.
+          throw new Error(errorText(err));
+        }
       }
     });
     log.info({ queue: name }, "consuming");

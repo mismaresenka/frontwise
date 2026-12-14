@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { parseSettingsForm } from "@/lib/contracts/settings";
+import { FAULTS, faultsAllowed } from "@/lib/faults";
 import { updateSettings } from "@/lib/settings";
 import { requireOwner } from "@/lib/supabase/server";
 
@@ -21,5 +22,17 @@ export async function saveSettings(_prev: SettingsState, formData: FormData): Pr
   }
   await updateSettings(parsed.data);
   revalidatePath("/", "layout");
+  return { status: "saved" };
+}
+
+export type FaultsState = { status?: "saved" | "unavailable" };
+
+/** The failure switch: a checkbox per fault. Refused in production, where faults are ignored anyway. */
+export async function saveFaults(_prev: FaultsState, formData: FormData): Promise<FaultsState> {
+  await requireOwner();
+  if (!faultsAllowed()) return { status: "unavailable" };
+  const faultInjection = Object.fromEntries(FAULTS.map((fault) => [fault, formData.get(fault) === "on"]));
+  await updateSettings({ faultInjection });
+  revalidatePath("/settings");
   return { status: "saved" };
 }

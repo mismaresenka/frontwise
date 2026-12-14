@@ -182,6 +182,30 @@ describe("notify and alerts", () => {
     expect(alert).toMatchObject({ level: "error", message: "W1 Inbox › Gmail: quota exceeded (execution 77)" });
     expect((await jobs("alerts.notify")).some((j) => j.data.alertId === alert?.id)).toBe(true);
   });
+
+  it("fails the runs a crashed execution left started, and links the alert to it", async () => {
+    const [crashed, proxyCall, other] = await db
+      .insert(runs)
+      .values([
+        { kind: "inbox_agent", source: "n8n", status: "started", externalId: "88" },
+        { kind: "inbox_agent", source: "n8n", status: "succeeded", externalId: "88", model: "x-ai/grok-4.3" },
+        { kind: "inbox_agent", source: "n8n", status: "started", externalId: "89" },
+      ])
+      .returning();
+
+    const res = await postAlert(
+      internalRequest("/api/internal/alerts", { body: { workflow: "W1 Inbox", node: "Get prompt", error: "404", executionId: "88" } }),
+      noParams,
+    );
+    expect(res.status).toBe(202);
+
+    const byId = async (id: string) => (await db.select().from(runs).where(eq(runs.id, id)))[0];
+    expect(await byId(crashed!.id)).toMatchObject({ status: "failed", error: "W1 Inbox › Get prompt: 404 (execution 88)" });
+    expect(await byId(proxyCall!.id)).toMatchObject({ status: "succeeded", error: null });
+    expect(await byId(other!.id)).toMatchObject({ status: "started" });
+    const [alert] = await db.select().from(alerts);
+    expect(alert?.runId).toBe(crashed!.id);
+  });
 });
 
 describe("GET /api/internal/prompts/:name", () => {
@@ -193,5 +217,20 @@ describe("GET /api/internal/prompts/:name", () => {
     expect(await syncPrompt(db, "inbox-agent", "v1 text")).toEqual({ version: 1, changed: false });
     expect(await syncPrompt(db, "inbox-agent", "v2 text")).toEqual({ version: 2, changed: true });
     expect(await (await get("inbox-agent")).json()).toEqual({ name: "inbox-agent", version: 2, body: "v2 text" });
+  });
+
+  it("fills in the business name and signature when given a businessSlug", async () => {
+    await syncPrompt(db, "inbox-agent", "You work for {{businessName}}.\nSign with:\n{{emailSignature}}");
+    const res = await getPrompt(internalRequest("/api/internal/prompts/inbox-agent?businessSlug=voltline-fitness"), {
+      params: Promise.resolve({ name: "inbox-agent" }),
+    });
+    const { body } = await res.json();
+    expect(body).toContain("You work for Voltline Fitness.");
+    expect(body).not.toContain("{{");
+
+    const unknown = await getPrompt(internalRequest("/api/internal/prompts/inbox-agent?businessSlug=nope"), {
+      params: Promise.resolve({ name: "inbox-agent" }),
+    });
+    expect(unknown.status).toBe(404);
   });
 });

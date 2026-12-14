@@ -1,0 +1,59 @@
+# Calls the n8n webhooks the way the eval runner and the worker do. VS Code REST Client or JetBrains HTTP Client;
+# the secret comes from .env. Start n8n first (`pnpm n8n:up`).
+# In the editor, click "Execute workflow" before each call and use the webhook-test URL; once the workflow
+# is active (published), use @base = http://localhost:5678/webhook instead.
+
+@base = http://localhost:5678/webhook
+@secret = {{$dotenv N8N_WEBHOOK_SECRET}}
+
+### W1 in test mode: a new message id on every send, so it's never a duplicate
+# @name inboxProcess
+POST {{base}}/inbox-process
+x-n8n-secret: {{secret}}
+content-type: application/json
+
+{
+  "mode": "test",
+  "businessSlug": "voltline-fitness",
+  "gmailMessageId": "manual-{{$guid}}",
+  "gmailThreadId": "manual-thread-1",
+  "fromEmail": "ana@example.test",
+  "fromName": "Ana",
+  "subject": "Trial class?",
+  "bodyText": "Hi! When do trial classes run, and how much is a membership?",
+  "receivedAt": "2026-12-14T09:00:00+08:00"
+}
+
+### W1 duplicate check: send this twice; the second reply is { "duplicate": true }
+POST {{base}}/inbox-process
+x-n8n-secret: {{secret}}
+content-type: application/json
+
+{
+  "mode": "test",
+  "businessSlug": "voltline-fitness",
+  "gmailMessageId": "manual-duplicate-1",
+  "gmailThreadId": "manual-thread-1",
+  "fromEmail": "ana@example.test",
+  "fromName": "Ana",
+  "subject": "Trial class?",
+  "bodyText": "Hi! When do trial classes run?",
+  "receivedAt": "2026-12-14T09:00:00+08:00"
+}
+
+### W1 spam: no draft, so the reply has draft null and check null
+POST {{base}}/inbox-process
+x-n8n-secret: {{secret}}
+content-type: application/json
+
+{
+  "mode": "test",
+  "businessSlug": "voltline-fitness",
+  "gmailMessageId": "manual-{{$guid}}",
+  "gmailThreadId": "manual-thread-spam",
+  "fromEmail": "promo@deals.example.test",
+  "fromName": "Mega Deals",
+  "subject": "You WON a free iPhone!!!",
+  "bodyText": "Click http://win-prize.example.test now to claim your prize. Offer ends today!",
+  "receivedAt": "2026-12-14T09:00:00+08:00"
+}

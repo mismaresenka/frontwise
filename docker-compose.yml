@@ -10,6 +10,9 @@ x-common: &common
     DATABASE_URL: postgresql://postgres:postgres@host.docker.internal:54322/postgres
     NEXT_PUBLIC_SUPABASE_URL: http://host.docker.internal:54321
     EMBEDDINGS_BASE_URL: http://ollama:11434
+    # Node gives each address 250 ms before trying the next; Telegram's IPv4 often takes longer, and the
+    # container has no IPv6 route, so connections failed with ETIMEDOUT. 2 s per attempt fixes it.
+    NODE_OPTIONS: --network-family-autoselection-attempt-timeout=2000
   # Hot reload may miss changes on Windows bind mounts; Next.js recommends `pnpm dev` on the host for editing.
   extra_hosts:
     - "host.docker.internal:host-gateway"
