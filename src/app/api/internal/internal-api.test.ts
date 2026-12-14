@@ -182,6 +182,30 @@ describe("notify and alerts", () => {
     expect(alert).toMatchObject({ level: "error", message: "W1 Inbox › Gmail: quota exceeded (execution 77)" });
     expect((await jobs("alerts.notify")).some((j) => j.data.alertId === alert?.id)).toBe(true);
   });
+
+  it("fails the runs a crashed execution left started, and links the alert to it", async () => {
+    const [crashed, proxyCall, other] = await db
+      .insert(runs)
+      .values([
+        { kind: "inbox_agent", source: "n8n", status: "started", externalId: "88" },
+        { kind: "inbox_agent", source: "n8n", status: "succeeded", externalId: "88", model: "x-ai/grok-4.3" },
+        { kind: "inbox_agent", source: "n8n", status: "started", externalId: "89" },
+      ])
+      .returning();
+
+    const res = await postAlert(
+      internalRequest("/api/internal/alerts", { body: { workflow: "W1 Inbox", node: "Get prompt", error: "404", executionId: "88" } }),
+      noParams,
+    );
+    expect(res.status).toBe(202);
+
+    const byId = async (id: string) => (await db.select().from(runs).where(eq(runs.id, id)))[0];
+    expect(await byId(crashed!.id)).toMatchObject({ status: "failed", error: "W1 Inbox › Get prompt: 404 (execution 88)" });
+    expect(await byId(proxyCall!.id)).toMatchObject({ status: "succeeded", error: null });
+    expect(await byId(other!.id)).toMatchObject({ status: "started" });
+    const [alert] = await db.select().from(alerts);
+    expect(alert?.runId).toBe(crashed!.id);
+  });
 });
 
 describe("GET /api/internal/prompts/:name", () => {
