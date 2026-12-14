@@ -82,7 +82,8 @@ async function main() {
         console.log(`  ${String(i + 1).padStart(2)}. ${r.passed ? "pass" : "FAIL"}  ${r.caseId}${r.error ? `  (${r.error.slice(0, 100)})` : ""}`),
     });
 
-    const file = `evals/results/${date}-${model.replaceAll("/", "_")}`;
+    // The run id keeps a partial (--only) run from overwriting a full one of the same model and day.
+    const file = `evals/results/${date}-${model.replaceAll("/", "_")}-${evalRunId.slice(0, 8)}`;
     writeFileSync(`${file}.json`, JSON.stringify({ evalRunId, model, date, totals, results }, null, 2));
     writeFileSync(`${file}.md`, summary(model, totals, results));
     console.log(
