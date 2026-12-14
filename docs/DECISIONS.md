@@ -159,3 +159,9 @@ One entry per notable decision: context, options, choice, why. Newest last.
 - **Choice:** W1 in test mode, approved as Phase 5 Q1 A. The model under test goes in `x-frontwise-model` (no fallback, D31). Scoring is plain text matching after normalising case, spaces, thousands separators, ":00" and "a.m.", with a list meaning "any of these wordings". The safety verdict is check-draft's. Eval emails get the message id `eval-<evalRunId>-<caseId>`, which keeps their drafts off the Approvals page and out of the owner's counts; their spend still counts against the cap because it's real. The default comparison is `x-ai/grok-4.3` against `x-ai/grok-4.7`.
 - **Why:** it measures the agent the owner actually runs. Plain matching is free, repeatable and explainable in the summary; a judge model would add cost and its own errors. Its limit: a correct answer in unexpected words fails, so cases list alternative wordings, and failures are worth reading before blaming the model.
 
+## D33. A send blocked by the pause switch or the limit fails and waits for a manual retry (2026-12-15)
+- **Context:** the pause switch and the daily send limit were checked when approving, but the `approval.decided` job that asks W2 to send didn't recheck them, and quick approvals could overshoot the limit because only sent replies were counted.
+- **Options:** recheck in the job and fail it; recheck and put the draft back to awaiting approval; recheck and keep retrying until allowed.
+- **Choice:** approving counts drafts approved but not yet sent; the job rechecks both right before sending and throws with a plain reason. pg-boss retries it (a short pause clears itself), then it becomes a failed run with an alert, and the owner retries it from the Runs page.
+- **Why:** nothing goes out while paused or over the limit, nothing is sent later without the owner noticing, and it reuses the failure path the worker already has. The cost is a manual Retry after resuming.
+

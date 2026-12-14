@@ -1,6 +1,6 @@
 # Phase 5: Reliability, evals and the failure switch
 
-Branch: `phase-5-reliability-evals` · Status: **approved 2026-12-13** ("go with your recommendations, A for both"): Q1 A, Q2 A
+Branch: `phase-5-reliability-evals` · Status: **built 2026-12-15**, waiting for review. Approved 2026-12-13 ("go with your recommendations, A for both"): Q1 A, Q2 A
 
 Open question 3 in BUILD_PLAN §13 was answered on 2026-12-13: **build the AI proxy** (option A).
 
