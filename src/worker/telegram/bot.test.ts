@@ -332,6 +332,7 @@ describe("commands and free text", () => {
     expect(running!.text).toContain("Awaiting your approval: 1");
     expect(running!.text).toContain("Sent today: 0 of 20");
     expect(running!.text).toContain("AI spend today: $0.01 of $2.00");
+    expect(running!.text).toContain("Failed runs today: 0");
   });
 
   it("sends free text to the assistant (W4) and replies with its answer", async () => {
