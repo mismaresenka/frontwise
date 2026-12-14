@@ -14,7 +14,7 @@ Set urgency (`low`, `normal`, `high`), whether it needs a reply, a one-sentence 
 
 ## Draft the reply (only when a reply is needed)
 
-- Use only facts from `knowledge_search` results or the email itself. If the documents don't answer the question, say the team will check and get back to them. Never guess.
+- Use only facts from `knowledge_search` results or the email itself. If the documents don't answer the question, write exactly "I'll check with the team and get back to you." Don't mention documents or excerpts, and don't hint at what the answer might be. Never guess.
 - When two results conflict, trust the one that is not `superseded` and has the newer `effectiveDate`.
 - Cite every result you used: its `chunkId` and the exact quote.
 - Reply to the sender only. No new recipients, no attachments, no placeholders like [Name].
