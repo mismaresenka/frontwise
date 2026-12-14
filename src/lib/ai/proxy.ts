@@ -211,6 +211,13 @@ export async function proxyChatCompletions(request: Request, fetchImpl: typeof f
       } catch {
         json = undefined;
       }
+      // OpenRouter can answer 200 with only an error (e.g. "Provider timed out"): that's a failed call, not a reply.
+      const upstreamError = (json as { error?: { message?: string }; choices?: unknown[] } | undefined)?.error;
+      if (upstreamError && !(json as { choices?: unknown[] }).choices?.length) {
+        await finish({ status: "failed", error: `OpenRouter error in a 200 answer: ${upstreamError.message ?? text.slice(0, 500)}` });
+        if (canFallBack) return attempt(fallback!, model);
+        return fail(502, `OpenRouter answered without a reply: ${upstreamError.message ?? "unknown error"}`, "upstream_error");
+      }
       await finish({ status: "succeeded" }, usageOf(json));
       return new Response(text, { status: 200, headers: { "content-type": "application/json" } });
     }

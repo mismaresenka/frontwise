@@ -49,6 +49,9 @@ const server = setupServer(
         { headers: { "content-type": "text/event-stream" } },
       );
     }
+    if (body.model.includes("timeout")) {
+      return HttpResponse.json({ id: "gen-1", error: { message: "Provider timed out after 11349ms", code: 504 } });
+    }
     if (body.stream) return new HttpResponse(streamOf(sseChunks), { headers: { "content-type": "text/event-stream" } });
     return HttpResponse.json(completion(body.model));
   }),
@@ -152,6 +155,20 @@ describe("proxy: JSON responses", () => {
     expect(failed).toMatchObject({ status: "failed", model: "x-ai/down-model" });
     expect(failed?.error).toContain("OpenRouter HTTP 500");
     expect(fallback).toMatchObject({ status: "succeeded", payload: { fallbackFrom: "x-ai/down-model" } });
+  });
+
+  it("treats a 200 that holds only an error as a failure: falls back, or answers 502 for an eval model", async () => {
+    await updateSettings({ models: { inbox_agent: "x-ai/timeout-model" } });
+    expect((await proxyChatCompletions(proxyRequest())).status).toBe(200);
+    expect(received.map((b) => b.model)).toEqual(["x-ai/timeout-model", "anthropic/claude-haiku-5.5"]);
+    const [failed] = await allRuns();
+    expect(failed).toMatchObject({ status: "failed", model: "x-ai/timeout-model" });
+    expect(failed?.error).toContain("Provider timed out");
+
+    received.length = 0;
+    const res = await proxyChatCompletions(proxyRequest({}, { "x-frontwise-model": "x-ai/timeout-model" }));
+    expect(res.status).toBe(502);
+    expect(received).toHaveLength(1);
   });
 
   it("passes a 4xx through without falling back", async () => {

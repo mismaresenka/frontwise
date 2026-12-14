@@ -31,3 +31,5 @@ Return JSON only, matching this shape:
 { "classification": { "category", "urgency", "needsReply", "summary", "extracted": { "names", "requestedTimes", "amounts" }, "confidence" },
   "draft": { "body", "citations": [{ "chunkId", "quote" }] } or null,
   "proposedActions": [{ "type": "create_task", "title", "dueAt" }] }
+
+`confidence` is a number from 0 to 1 (for example 0.85), never a percentage.
