@@ -1,0 +1,75 @@
+{
+  "name": "W7 Errors",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5d3d58fd-4f31-4cbf-b780-be693d11f39b",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/alerts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n    level: 'error',\n    error: $json.execution.error?.message ?? 'Unknown error',\n    workflow: $json.workflow.name,\n    node: $json.execution.lastNodeExecuted,\n    executionId: String($json.execution.id)\n  }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "0eab2b61-bb4b-4e68-a33e-5989e5dcdfcd",
+      "name": "Report alert",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "YnOLZomickIRzTh9",
+          "name": "frontwise-internal"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Report alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report alert": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "02a4a24d-a520-4517-a1d8-459828e77986",
+  "meta": {
+    "instanceId": "a6dfe72f363e486a012b0ffd197efabe2cae5590c4fe1949945840b863924be2"
+  },
+  "nodeGroups": [],
+  "id": "Uj0vNG2oNaIfdMJH",
+  "tags": []
+}
