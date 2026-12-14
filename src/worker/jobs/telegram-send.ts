@@ -3,6 +3,7 @@ import type { Api } from "grammy";
 import type { TelegramSendJob } from "@/lib/contracts/jobs";
 import { db } from "@/lib/db/client";
 import { approvals } from "@/lib/db/schema";
+import { faultMessage, faultOn } from "@/lib/faults";
 import { logger } from "@/lib/logger";
 import { loadApproval, toView } from "../telegram/approval-data";
 import { showDecision } from "../telegram/edit-message";
@@ -12,6 +13,8 @@ export type TelegramDeps = { api: Api; ownerChatId: string };
 
 /** telegram.send: a throw makes pg-boss retry with backoff, so every branch is safe to run twice. */
 export async function handleTelegramSend(job: TelegramSendJob, { api, ownerChatId }: TelegramDeps): Promise<void> {
+  // alerts.notify has its own handler, so the alert about this failure still gets through.
+  if (await faultOn("telegram_send")) throw new Error(faultMessage("telegram_send"));
   switch (job.kind) {
     case "notify":
       // Text from n8n goes out as plain text: no parse mode, so nothing in it can break the formatting.

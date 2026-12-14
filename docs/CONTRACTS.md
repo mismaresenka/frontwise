@@ -21,6 +21,7 @@ Every payload is a zod schema in `src/lib/contracts/*.ts` and is documented here
 | 404 | `unknown_business`, `unknown_run`, `unknown_prompt`, `unknown_email`, `unknown_draft`, `unknown_follow_up` | Referenced row doesn't exist (a malformed `:id` counts as unknown) |
 | 409 | `draft_not_approvable`, `draft_not_approved` | The draft is in the wrong state for this step |
 | 503 | `embeddings_unavailable` | Ollama isn't reachable (n8n should retry) |
+| 503 | `injected_fault` | The failure switch is on for this step (development only; `knowledge-search` and `check-draft`) |
 | 423 | — | Paused: body `{ "paused": true, ... }` |
 | 500 | `internal` | Unexpected error (details only in the server log) |
 
