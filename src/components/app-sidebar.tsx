@@ -3,11 +3,13 @@
 import {
   BookOpen,
   CheckCircle2,
+  CircleQuestionMark,
   FlaskConical,
   Inbox,
   LayoutDashboard,
   ListChecks,
   ListTree,
+  MessagesSquare,
   Settings,
 } from "lucide-react";
 import Link from "next/link";
@@ -30,6 +32,8 @@ const nav = [
   { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/approvals", label: "Approvals", icon: CheckCircle2 },
   { href: "/tasks", label: "Tasks", icon: ListChecks },
+  { href: "/conversations", label: "Conversations", icon: MessagesSquare },
+  { href: "/unanswered", label: "Unanswered", icon: CircleQuestionMark },
   { href: "/knowledge", label: "Knowledge", icon: BookOpen },
   { href: "/runs", label: "Runs", icon: ListTree },
   { href: "/evals", label: "Evals", icon: FlaskConical },

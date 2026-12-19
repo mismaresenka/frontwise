@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/lib/db/client";
-import { runs } from "@/lib/db/schema";
+import { calendarEvents, conversations, runs } from "@/lib/db/schema";
 import { formatDateTime, formatUsd, getDisplayTimezone } from "@/lib/format";
 import { assistantStatus } from "@/lib/inbox/status";
 
@@ -35,6 +35,16 @@ async function Today() {
   await connection();
   const [status, timeZone] = await Promise.all([assistantStatus(), getDisplayTimezone()]);
   const startOfDay = dsql`(date_trunc('day', now() at time zone ${timeZone}) at time zone ${timeZone})`;
+  // Front desk chats today (evals left out): chats started, trials booked, and handoffs waiting for the owner.
+  const [frontDesk] = await db
+    .select({
+      chats: dsql<number>`count(*) filter (where ${conversations.createdAt} >= ${startOfDay})`.mapWith(Number),
+      handoffs: dsql<number>`count(*) filter (where ${conversations.status} = 'handoff' and ${conversations.updatedAt} >= ${startOfDay})`.mapWith(Number),
+      bookings: dsql<number>`(select count(*) from ${calendarEvents} e join ${conversations} c on c.id = e.conversation_id
+        where c.source = 'web' and e.created_at >= ${startOfDay})`.mapWith(Number),
+    })
+    .from(conversations)
+    .where(eq(conversations.source, "web"));
   const failures = await db
     .select({ id: runs.id, kind: runs.kind, error: runs.error, createdAt: runs.createdAt })
     .from(runs)
@@ -61,6 +71,17 @@ async function Today() {
         <Stat label="Failed runs today" value={String(status.failedRunsToday)} href="/runs?status=failed" />
         <Stat label="AI spend today" value={formatUsd(status.spendTodayUsd)} hint={`Cap ${formatUsd(status.dailySpendCapUsd)}, evals included`} />
       </div>
+
+      <section className="grid gap-3" aria-labelledby="front-desk-heading">
+        <h2 id="front-desk-heading" className="text-lg font-semibold">
+          Front desk today
+        </h2>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <Stat label="Chats" value={String(frontDesk?.chats ?? 0)} href="/conversations" />
+          <Stat label="Trials booked" value={String(frontDesk?.bookings ?? 0)} href="/conversations" />
+          <Stat label="Handoffs" value={String(frontDesk?.handoffs ?? 0)} hint="Visitors waiting for an email from you" href="/conversations" />
+        </div>
+      </section>
 
       <section className="grid gap-3" aria-labelledby="failures-heading">
         <h2 id="failures-heading" className="text-lg font-semibold">
