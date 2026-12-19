@@ -1,6 +1,6 @@
 # Phase 6: Front desk chat
 
-Branch: `phase-6-front-desk` · Status: **approved 2026-12-19 (Q1 A, Q2 A, Q3 B), in progress**
+Branch: `phase-6-front-desk` · Status: **built 2026-12-19 (Q1 A, Q2 A, Q3 B), waiting for review**
 
 ## Goal
 
@@ -139,3 +139,13 @@ Inbox drafts pass seven rules and a model review before you approve them. A stre
 - **A public endpoint that spends money.** Anyone who can reach `localhost:3000` can spend up to the daily cap. That's acceptable locally, and the caps limit it.
 - **Booking races:** two visitors taking the last place at the same moment. The capacity check and the insert share one transaction with a row lock.
 - **Hot reload on Windows/Podman:** the app container still needs restarting after server-side changes.
+
+## Changes during the build
+
+- **A sixth tool, `record_unanswered_question`,** instead of an optional field on `handoff_to_human`. With the field, every unanswered question would also have sent you a Telegram handoff notice, even when the visitor never asked to talk to anyone ([D37](../DECISIONS.md)).
+- **A citation must come from a search in the same reply,** not anywhere in the conversation. The model's history has no tool results, so it can't see refs from earlier turns anyway ([D37](../DECISIONS.md)).
+- **Grounding sources for the reply checks** include tool results from earlier turns (a reply may repeat times an earlier `get_free_slots` returned) and the visitor's own messages ([D36](../DECISIONS.md)).
+- **Eval bookings are deleted after each case is scored,** so repeated eval runs don't fill the eval slots ([D34](../DECISIONS.md)).
+- **The `trial-times` eval case** accepts `get_free_slots` as well as `search_knowledge`, without requiring a citation. Grok answered from the slot list, which is just as grounded. I changed it after the first smoke run: see the phase report.
+- **The chat page tab title** is a fixed "Chat with us", because Cache Components can't read the database outside `<Suspense>`.
+- **An unknown business's chat page** shows the not-found page with HTTP 200, not 404: `notFound()` inside a streamed `<Suspense>` boundary can't change the status that was already sent. The `/inbox/[id]` pages already behave the same way.
