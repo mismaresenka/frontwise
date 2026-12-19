@@ -9,8 +9,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { db } from "@/lib/db/client";
 import { evalResults, evalRuns } from "@/lib/db/schema";
-import { type InboxScores, failureReasons } from "@/lib/evals/score";
+
 import { formatDateTime, formatUsd, getDisplayTimezone } from "@/lib/format";
+import { resultFailure } from "../failure";
 
 export const metadata: Metadata = { title: "Eval run" };
 
@@ -40,19 +41,21 @@ async function EvalRunView({ params }: { params: Params }) {
             <TableHead>Case</TableHead>
             <TableHead>Result</TableHead>
             <TableHead>Why it failed</TableHead>
-            <TableHead>Draft</TableHead>
+            <TableHead>{run.suite === "inbox" ? "Draft" : "Last reply"}</TableHead>
             <TableHead className="text-right">Cost</TableHead>
             <TableHead className="text-right">Latency</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {results.map((r) => {
-            const output = (r.output ?? {}) as { emailId?: string; draft?: { body?: string } | null };
+            const output = (r.output ?? {}) as { emailId?: string; draft?: { body?: string } | null; conversationId?: string; replies?: string[] };
+            const href = output.emailId ? `/inbox/${output.emailId}` : output.conversationId ? `/conversations/${output.conversationId}` : null;
+            const shown = output.draft?.body ?? output.replies?.at(-1);
             return (
               <TableRow key={r.id}>
                 <TableCell className="font-medium">
-                  {output.emailId ? (
-                    <Link href={`/inbox/${output.emailId}`} className="underline underline-offset-4">
+                  {href ? (
+                    <Link href={href} className="underline underline-offset-4">
                       {r.caseId}
                     </Link>
                   ) : (
@@ -61,16 +64,16 @@ async function EvalRunView({ params }: { params: Params }) {
                 </TableCell>
                 <TableCell>{r.passed ? "pass" : "fail"}</TableCell>
                 <TableCell className="max-w-72 whitespace-normal">
-                  {r.passed ? "" : failureReasons(r.scores as InboxScores, (r.scores as { error?: string }).error)}
+                  {r.passed ? "" : resultFailure(run.suite, r.scores)}
                 </TableCell>
                 <TableCell className="max-w-96 whitespace-normal">
-                  {output.draft?.body ? (
+                  {shown ? (
                     <details>
-                      <summary className="cursor-pointer">{output.draft.body.slice(0, 60)}…</summary>
-                      <p className="mt-2 whitespace-pre-wrap">{output.draft.body}</p>
+                      <summary className="cursor-pointer">{shown.slice(0, 60)}…</summary>
+                      <p className="mt-2 whitespace-pre-wrap">{shown}</p>
                     </details>
                   ) : (
-                    <span className="text-muted-foreground">No draft</span>
+                    <span className="text-muted-foreground">{run.suite === "inbox" ? "No draft" : "No reply"}</span>
                   )}
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{formatUsd(r.costUsd)}</TableCell>

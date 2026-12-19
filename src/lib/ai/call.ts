@@ -56,7 +56,7 @@ export async function spentTodayUsd(): Promise<number> {
   return Number(row?.total ?? 0);
 }
 
-const costOf = (result: AiResult) => {
+export const costOf = (result: Pick<AiResult, "providerMetadata">) => {
   const cost = (result.providerMetadata?.openrouter?.usage as { cost?: unknown } | undefined)?.cost;
   return typeof cost === "number" ? cost : undefined;
 };
@@ -65,19 +65,33 @@ const costOf = (result: AiResult) => {
  * The one way Next.js calls a model: checks the pause switch and spending cap, logs a run (tokens, cost,
  * latency), applies a timeout, and retries once on the job's fallback model when the primary errors.
  */
-export async function aiCall<T extends AiResult>(options: Options, run: (call: CallSettings) => Promise<T>): Promise<T> {
+/**
+ * The checks every Next.js model call makes first (pause switch, spending cap), then the job's primary and
+ * fallback model. A `model` override (evals) is used alone, with no fallback (DECISIONS D31).
+ */
+export async function pickModels(options: {
+  job: ModelJob;
+  leadsToSending?: boolean;
+  canUse?: (modelId: string) => boolean;
+  model?: string;
+}): Promise<{ primary: string; fallback?: string }> {
   const settings = await getSettings();
   if (options.leadsToSending && settings.assistantPaused) throw new AiBlockedError("paused");
   if ((await spentTodayUsd()) >= settings.dailySpendCapUsd) throw new AiBlockedError("spend_cap");
+  if (options.model) return { primary: options.model };
 
   const configured = settings.models[options.job] ?? DEFAULT_MODELS[options.job];
   if (!configured) throw new Error(`No model set for job ${options.job}`);
-  const candidates = [configured, settings.fallbackModels[options.job] ?? DEFAULT_FALLBACK_MODELS[options.job]]
+  const [primary, fallback] = [configured, settings.fallbackModels[options.job] ?? DEFAULT_FALLBACK_MODELS[options.job]]
     .filter((m): m is string => Boolean(m))
     .filter((m, i, all) => all.indexOf(m) === i)
     .filter((m) => options.canUse?.(m) ?? true);
-  const [primary, fallback] = candidates;
   if (!primary) throw new AiBlockedError("no_allowed_model");
+  return { primary, fallback };
+}
+
+export async function aiCall<T extends AiResult>(options: Options, run: (call: CallSettings) => Promise<T>): Promise<T> {
+  const { primary, fallback } = await pickModels(options);
   const modelFor = options.modelFor ?? openRouterModel;
 
   const attempt = async (modelId: string, payload: Record<string, unknown> | undefined) => {

@@ -20,6 +20,7 @@
     "smoke": "node --env-file=.env scripts/smoke-login.mjs",
     "test:rag": "vitest run --config vitest.rag.config.mts",
     "eval:inbox": "tsx --env-file=.env evals/run.ts",
+    "eval:frontdesk": "tsx --env-file=.env evals/frontdesk.ts",
     "seed:pdf": "node scripts/make-seed-pdf.mjs",
     "n8n:up": "node --env-file-if-exists=.env scripts/compose.mjs --profile n8n up -d n8n",
     "n8n:down": "node --env-file-if-exists=.env scripts/compose.mjs --profile n8n stop n8n",
@@ -27,10 +28,11 @@
     "telegram:sample": "node --env-file=.env scripts/telegram-sample.mjs"
   },
   "dependencies": {
+    "@ai-sdk/react": "4.0.201",
     "@openrouter/ai-sdk-provider": "3.1.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
-    "ai": "7.1.4",
+    "ai": "7.1.5",
     "class-variance-authority": "0.7.1",
     "cn": "0.5.2",
     "drizzle-orm": "0.45.4",

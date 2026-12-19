@@ -1,8 +1,8 @@
 # Frontwise
 
-An AI front desk and inbox assistant for small businesses, demoed with a fictional gym, **Voltline Fitness**. n8n runs the workflows and the inbox agent; this Next.js app owns the dashboard, data, knowledge base, safety checks and the Telegram worker. It runs locally and is shown in a screen recording; it is never deployed.
+An AI front desk and inbox assistant for small businesses, demoed with a fictional gym, **Voltline Fitness**. n8n runs the workflows and the inbox agent; this Next.js app owns the dashboard, data, knowledge base, safety checks, the public front desk chat and the Telegram worker. It runs locally and is shown in a screen recording; it is never deployed.
 
-> Status: Phase 4 (worker and Telegram bot). See [BUILD_PLAN.md](BUILD_PLAN.md) for the full plan, [docs/DECISIONS.md](docs/DECISIONS.md) for decisions and [docs/AI_LOG.md](docs/AI_LOG.md) for the AI mistakes log.
+> Status: Phase 6 (front desk chat). See [BUILD_PLAN.md](BUILD_PLAN.md) for the full plan, [docs/DECISIONS.md](docs/DECISIONS.md) for decisions and [docs/AI_LOG.md](docs/AI_LOG.md) for the AI mistakes log.
 
 ## Requirements
 
@@ -46,7 +46,7 @@ Stop everything with `pnpm dev:down`. To run the app on the host instead of in a
 
 ### After pulling changes from another machine
 
-1. Run `pnpm install`, `pnpm env:supabase` and `pnpm db:migrate`.
+1. Run `pnpm install`, `pnpm env:supabase`, `pnpm db:migrate` and `pnpm db:seed` (the seed brings new prompts and business settings, such as the front desk's trial slots; it's safe to rerun).
 2. If `package.json` or `pnpm-lock.yaml` changed, the `app` and `worker` containers still hold their old `node_modules` in volumes, and you'll see "Module not found".
    - **Docker:** `node scripts/compose.mjs up -d --build --force-recreate --renew-anon-volumes app worker`
    - **Podman:** podman-compose names these volumes and reattaches them to new containers, so remove them first. Run this in PowerShell:
@@ -67,6 +67,7 @@ Stop everything with `pnpm dev:down`. To run the app on the host instead of in a
 | `pnpm db:migrate` | Apply migrations |
 | `pnpm db:seed` | Seed the demo business, app settings, prompts, knowledge documents (needs Ollama running) and owner login. Safe to rerun |
 | `pnpm eval:inbox --model <id> [--model <id>] [--only <case,ids>]` | Run the 30 emails in `evals/inbox.jsonl` through W1 in test mode, once per model (W1 must be active in n8n; costs real OpenRouter credit, about $0.01 per email). Results go to the Evals page and `evals/results/` |
+| `pnpm eval:frontdesk --model <id> [--model <id>] [--only <case,ids>]` | Run the 30 conversations in `evals/frontdesk.jsonl` through the front desk agent in-process, once per model (needs Ollama; costs real OpenRouter credit, about $0.01 per conversation). Results go to the Evals page and `evals/results/` |
 | `pnpm env:supabase` | Copy this machine's local Supabase anon and service role keys into `.env`. Run it after switching machines |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | The checks CI runs. `pnpm test` needs Supabase running: it creates and migrates its own `frontwise_test` database |
 | `pnpm smoke` | Sign-in and page smoke test against the running app |
@@ -101,6 +102,7 @@ Run **one** worker at a time: two processes polling the same token make Telegram
 | Service | URL |
 | --- | --- |
 | Dashboard | http://localhost:3000 |
+| Front desk chat (public) | http://localhost:3000/b/voltline-fitness/chat |
 | Supabase API | http://127.0.0.1:54321 |
 | Supabase Studio | http://127.0.0.1:54323 |
 | Ollama (embeddings) | http://127.0.0.1:11434 |

@@ -19,6 +19,13 @@ const get = async (path) => { const r = await fetch(base + path, { redirect: "ma
 let r = await get("/inbox");
 ok(r.status === 307 && r.headers.get("location")?.endsWith("/login"), `signed-out /inbox redirects to /login (${r.status})`);
 
+r = await get("/b/voltline-fitness/chat");
+const chatHtml = await r.text();
+ok(r.status === 200 && chatHtml.includes("voltline-wordmark.svg"), `public chat page renders signed out (${r.status})`);
+// notFound() inside a streamed Suspense boundary can't change the 200 already sent; the page shows the 404 instead.
+r = await get("/b/no-such-business/chat");
+ok((await r.text()).includes("could not be found"), "unknown business chat shows the not-found page");
+
 r = await get("/login");
 const html = await r.text();
 ok(r.status === 200 && html.includes("Sign in"), "login page renders");
@@ -50,7 +57,7 @@ r = await get("/");
 const dash = await r.text();
 ok(r.status === 200 && dash.includes("Overview"), `dashboard renders when signed in (${r.status})`);
 ok(dash.includes(process.env.OWNER_EMAIL), "sidebar shows the owner email");
-for (const p of ["/inbox", "/approvals", "/tasks", "/knowledge", "/runs", "/evals", "/settings"]) {
+for (const p of ["/inbox", "/approvals", "/tasks", "/conversations", "/unanswered", "/knowledge", "/runs", "/evals", "/settings"]) {
   r = await get(p); ok(r.status === 200, `${p} renders (${r.status})`);
 }
 r = await get("/login");
