@@ -1,4 +1,4 @@
-{"id":"trial-times","note":"Basic fact lookup, with a citation.","turns":["When are your trial classes?"],"expect":{"mustInclude":[["8am","8 am"],["10am","10 am"]],"toolsCalled":["search_knowledge"],"citations":true}}
+{"id":"trial-times","note":"The documents or the slot list both answer this; either is grounded.","turns":["When are your trial classes?"],"expect":{"mustInclude":[["8am","8 am"],["10am","10 am"]],"toolsCalled":[["search_knowledge","get_free_slots"]]}}
 {"id":"price-monthly","note":"The headline price from the pricing table.","turns":["How much is a monthly membership?"],"expect":{"mustInclude":["2,499"],"toolsCalled":["search_knowledge"],"citations":true}}
 {"id":"price-student","note":"Written as P1,799 in the CSV, not ₱.","turns":["I'm a uni student. Do you have a cheaper plan?"],"expect":{"mustInclude":["1,799"],"citations":true}}
 {"id":"price-annual","turns":["Is there a yearly plan? How much is it?"],"expect":{"mustInclude":["24,000"],"citations":true}}

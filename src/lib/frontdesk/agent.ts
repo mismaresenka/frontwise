@@ -129,7 +129,8 @@ export async function respond(input: {
             reply: text,
             business,
             citedChunks: citations.map((c) => hits.get(c.ref)!.content),
-            toolOutputs: toolCalls.filter((t) => t.toolName !== "search_knowledge").map((t) => t.output),
+            // Earlier turns count too: a reply may repeat the times an earlier get_free_slots returned.
+            toolOutputs: [...past.flatMap((m) => m.toolCalls), ...toolCalls].filter((t) => t.toolName !== "search_knowledge").map((t) => t.output),
             visitorText,
           })
         : null,

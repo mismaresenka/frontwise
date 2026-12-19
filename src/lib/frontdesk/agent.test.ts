@@ -149,6 +149,14 @@ describe("respond", () => {
     expect(conv).toMatchObject({ status: "lead", visitorName: "Ana Reyes", visitorEmail: "ana@example.test" });
   });
 
+  it("treats times an earlier turn's tool returned as grounded", async () => {
+    const first = await ask("Any trial slots?", {
+      "x-ai/grok-4.3": scripted([call("get_free_slots", {}), finish("tool-calls")], [...text("Saturday 19 December at 8am or 10am."), finish("stop")]),
+    });
+    const { reply } = await ask("Which dates again?", { "x-ai/grok-4.3": scripted([...text("Saturday 19 December or Saturday 26 December, 8am."), finish("stop")]) }, { conversationId: first.conversation.id });
+    expect(reply.message!.checkResult?.passed).toBe(true);
+  });
+
   it("refuses a full slot and a slot that isn't on the timetable", async () => {
     for (let i = 0; i < 8; i++) {
       const filler = await openConversation(business.id, undefined, "web");

@@ -165,3 +165,27 @@ One entry per notable decision: context, options, choice, why. Newest last.
 - **Choice:** approving counts drafts approved but not yet sent; the job rechecks both right before sending and throws with a plain reason. pg-boss retries it (a short pause clears itself), then it becomes a failed run with an alert, and the owner retries it from the Runs page.
 - **Why:** nothing goes out while paused or over the limit, nothing is sent later without the owner noticing, and it reuses the failure path the worker already has. The cost is a manual Retry after resuming.
 
+
+## D34. Trial slots live in the business settings; a chat booking is a calendar event (2026-12-19)
+- **Context:** the front desk books trial classes before Phase 7 moves booking to GHL, and the timetable is a markdown document the agent can't book against.
+- **Options:** slots in the business settings with bookings in `calendar_events`; a separate `bookings` table; slots parsed from the timetable document.
+- **Choice:** settings (`trialSlots`: weekday, local time, duration, capacity; Saturdays 8am and 10am, 8 places), approved as Phase 6 Q1 A. A booking is a `calendar_events` row with `conversation_id`, `attendee_name` and `attendee_email`, unique per conversation and slot, so booking the same slot twice is one booking. `bookTrial()` locks the business row, counts places and inserts in one transaction, and only accepts a slot that is really upcoming. Places are counted per conversation source, so eval bookings never take real places, and the eval runner deletes its bookings after scoring each case.
+- **Why:** no new table that Phase 7 would mostly replace, and `freeSlots()`/`bookTrial()` are the only two functions Phase 7 swaps for GHL calls. The cost is that the settings must match the timetable document; the seed keeps them in step.
+
+## D35. Pause takes the public chat offline; a stream falls back only before its first chunk (2026-12-19)
+- **Context:** BUILD_PLAN §6 says pause stops anything that leads to sending, and a chat reply reaches a visitor straight away, with no approval step.
+- **Options:** the chat goes offline; it answers but refuses actions; pause leaves the chat alone.
+- **Choice:** offline, approved as Phase 6 Q2 A. While paused, the page shows "Our chat is offline right now" with the business's contact email, and `POST /api/chat` answers 423 without creating a conversation or calling a model. The spending cap shows the same notice with 503 (the visitor's question is saved first, so the owner can see it). `aiStream()` treats every front desk call as leading to sending. Its fallback model takes over only when the primary's request fails before streaming starts, because after that the visitor has already seen part of the reply; `maxRetries` is 0, so a failed stream is never billed twice.
+- **Why:** "paused means the AI says nothing to customers" stays true everywhere, it's one rule to test and to show in the recording, and resuming needs nothing replayed.
+
+## D36. Chat replies are checked after they're shown, by the inbox rules that apply (2026-12-19)
+- **Context:** inbox drafts pass seven rules and a model review before the owner approves them. A streamed reply can't be checked before the visitor sees it unless streaming goes.
+- **Options:** prompt rules and evals only; check each finished reply afterwards; buffer and check before showing.
+- **Choice:** afterwards, approved as Phase 6 Q3 B. Each finished reply runs the grounded-facts, links and banned-phrase rules (the same functions as inbox drafts). A fact counts as grounded if it's in a cited chunk, in another tool's answer (times from `get_free_slots` or `book_appointment`), or in what the visitor wrote. The result is stored on the message, a failure is flagged on the Conversations pages, and the front desk evals fail any case with a flagged reply. Recipient, attachments, shape and category don't apply to a chat, and there is no model review, which would double the cost of every reply.
+- **Why:** every reply is checked, visible and measured, and streaming stays. It doesn't stop a bad reply; the prompt, the tools' own checks and the evals carry that.
+
+## D37. Citations are refs from the same reply; unanswered questions get their own tool (2026-12-19)
+- **Context:** the chat must cite its documents while streaming, and record questions the documents don't answer whether or not the visitor wants a handoff.
+- **Options for citations:** ask for structured output (no streaming); the model writes chunk ids (long and easy to invent); short refs per reply. **For unanswered questions:** an optional field on `handoff_to_human` (the plan's first idea); detecting a fixed sentence on the server; a sixth tool.
+- **Choice:** `search_knowledge` labels each result `S1`, `S2`… and the model writes `[S1]` after a fact. The server keeps only refs returned in that same reply and maps them to chunk, document and quote; the browser turns them into footnotes. History sent back to the model has the markers stripped. Unanswered questions use a sixth tool, `record_unanswered_question`, because folding it into `handoff_to_human` would send the owner a Telegram notice for every question the visitor never asked to pass on.
+- **Why:** a made-up citation can't survive, the stream stays plain text, and recording a question doesn't depend on a handoff (BUILD_PLAN Phase 6: "say so, offer a handoff, and record it").

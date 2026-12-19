@@ -7,13 +7,18 @@ Frontwise has two sides that share one core (see BUILD_PLAN.md §1):
 
 n8n calls Next.js tool endpoints under `/api/internal/*`; Next.js and the worker call n8n webhooks. Contracts live in [CONTRACTS.md](CONTRACTS.md).
 
-## What exists after Phase 4
+## What exists after Phase 6
 
 ```
 Browser ──► src/proxy.ts (refresh Supabase session, redirect signed-out users to /login)
               │
               ├─► (auth)/login        server action → Supabase Auth (email + password)
-              └─► (dashboard)/*       Inbox (list, email detail), Approvals, Tasks, Knowledge, Runs and Settings work
+              └─► (dashboard)/*       Overview, Inbox, Approvals, Tasks, Conversations, Unanswered, Knowledge, Runs, Evals, Settings
+
+Visitor ──► /b/[slug]/chat (public)   useChat ──► POST /api/chat (public, zod) ──► respond() ──► aiStream() ──► OpenRouter
+              tools: search_knowledge · get_free_slots · book_appointment · capture_lead · handoff_to_human
+                     · record_unanswered_question                              (src/lib/ai/tools/front-desk.ts)
+              GET /api/chat restores a conversation after a reload
 
 n8n ──► /api/internal/*                secret header, zod, request id, consistent errors (src/lib/internal-api.ts)
           emails · emails/:id · tools/knowledge-search · tools/check-draft · drafts · approvals · approvals/pending
@@ -31,7 +36,7 @@ worker (src/worker)                   pg-boss consumers + the owner's Telegram b
                     free text ─► assistant-command (W4) · /status /pause /resume
 
 Postgres (local Supabase)
-  every BUILD_PLAN §5 table except Phase 6 and 8, plus telegram_updates; Drizzle schema in src/lib/db/schema.ts, RLS on
+  every BUILD_PLAN §5 table except Phase 8, plus telegram_updates; Drizzle schema in src/lib/db/schema.ts, RLS on
   pgboss.*                            job queue tables (pg-boss)
 ```
 
@@ -61,8 +66,17 @@ W2: send-approved-draft ◄─────────────────�
 
 - **Worker:** `src/worker/index.ts` runs one pg-boss instance (supervision and scheduling on; Next.js only sends) and consumes `telegram.send`, `approval.decided` and `alerts.notify`, each with up to 5 retries and exponential backoff. Every job is parsed with its zod schema (`src/lib/contracts/jobs.ts`); a malformed one is logged and dropped. Every handler is safe to run twice ([D30](DECISIONS.md)). A job's final failure becomes a failed `worker_job` run plus an alert (except for `alerts.notify` itself), with the bot token blanked out of every stored error; Retry on the Runs page queues the job again. `approval.decided` rechecks the pause switch and the send limit right before asking W2 to send ([D33](DECISIONS.md)).
 - **Failure switch:** `app_settings.fault_injection`, set in Settings and ignored in production. `knowledge_search` and `check_draft` answer 503 `injected_fault`; `telegram_send` makes the `telegram.send` job throw while alerts still get through (`src/lib/faults.ts`).
+- **Front desk evals:** `pnpm eval:frontdesk` (`evals/frontdesk.ts`, `src/lib/evals/frontdesk-*.ts`) runs the 30 cases in `evals/frontdesk.jsonl` in-process through the same `respond()` as the chat, with the model under test only, and scores facts, tools, citations and the reply checks. The Evals page shows each suite's own metrics and compares runs of the same suite only.
 - **Evals:** `pnpm eval:inbox` (`evals/run.ts`, `src/lib/evals/`) sends each case through W1 in test mode with the model in `x-frontwise-model`, scores the answer by plain matching and stores `eval_runs`/`eval_results` plus `evals/results/`. Eval emails (`eval-…` message ids) stay off the Approvals page and out of the owner's counts ([D32](DECISIONS.md)).
-- **Overview:** today's emails, approvals, sends, holds, failed runs and spend, from `assistantStatus()`, the same numbers as the bot's `/status`.
+- **Front desk chat:** `/b/[slug]/chat` and `/api/chat` are public (excluded from the session proxy). The browser sends only the new message and the conversation id from `localStorage`; `respond()` (`src/lib/frontdesk/agent.ts`) loads the history from the database, saves the visitor's message, and streams the reply through `aiStream()` (`src/lib/ai/stream.ts`): pause and spending cap first, one `front_desk_chat` run, fallback only before the first chunk, and the stream drained on the server so a closed tab still finishes the run and its cost ([D35](DECISIONS.md)). Only text reaches the browser, then a `data-citations` part; tool calls stay on the server. The finished reply is saved with its citations ([D37](DECISIONS.md)), tool calls and check result ([D36](DECISIONS.md)). Trial bookings: `src/lib/frontdesk/bookings.ts` ([D34](DECISIONS.md)). A handoff queues a Telegram notice through `telegram.send`. Eval conversations (`source = eval`) stay out of the dashboard, its counts and the real slot counts.
+
+```
+visitor msg ─► /api/chat ─► paused? 423 offline ─► respond(): history from DB ─► save visitor msg ─► aiStream
+           ◄── text deltas ◄─────────────────────────────────── streamText (≤ 6 steps, tools) ◄──┘
+           ◄── data-citations ◄── save reply (citations, tool calls, rule checks) ◄── run ended (tokens, cost)
+```
+
+- **Overview:** today's emails, approvals, sends, holds, failed runs and spend, from `assistantStatus()`, the same numbers as the bot's `/status`; plus today's chats, trial bookings and handoffs.
 - **Telegram bot:** `src/worker/telegram/`. grammY with long polling, so no public URL is needed. Only `TELEGRAM_OWNER_CHAT_ID` is answered, and each `update_id` is stored in `telegram_updates` so a redelivered update is skipped. Without the Telegram variables the worker runs without the bot, and Telegram jobs wait in the queue ([D29](DECISIONS.md)).
 
 ```
