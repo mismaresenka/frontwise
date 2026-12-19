@@ -33,5 +33,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // api/internal and api/llm are authenticated by the shared secret (src/lib/internal-api.ts), not the owner session.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/internal/|api/llm/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // b/ (the front desk pages) and api/chat are public: visitors never log in.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/internal/|api/llm/|api/chat|b/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

@@ -75,7 +75,7 @@ const SAT_8AM = "2026-12-19T00:00:00.000Z";
 beforeEach(async () => {
   vi.clearAllMocks();
   const { businessId } = await resetDb();
-  [business] = await db.select().from(businesses).where(eq(businesses.id, businessId));
+  business = (await db.select().from(businesses).where(eq(businesses.id, businessId)))[0]!;
   await syncPrompt(db, FRONT_DESK_PROMPT, readFileSync("src/lib/ai/prompts/front-desk.md", "utf8"));
 });
 afterAll(() => sql.end());

@@ -8,9 +8,7 @@ import type { Source } from "./bookings";
 export type Conversation = typeof conversations.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 
-/** Visitor turns per conversation: protects the paid API (no per-visitor limits, BUILD_PLAN §2). */
-export const MAX_VISITOR_TURNS = 30;
-export const MAX_MESSAGE_CHARS = 2000;
+export { MAX_MESSAGE_CHARS, MAX_VISITOR_TURNS } from "./limits";
 
 /** The conversation if it belongs to this business, else a new one. A stale or foreign id never errors. */
 export async function openConversation(businessId: string, conversationId: string | undefined, source: Source): Promise<Conversation> {
