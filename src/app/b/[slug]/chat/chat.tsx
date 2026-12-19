@@ -2,7 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import type { ChatCitationView, ChatErrorBody, ChatHistoryResponse, ChatUIMessage } from "@/lib/contracts/chat";
 import { MAX_MESSAGE_CHARS } from "@/lib/frontdesk/limits";
 
@@ -51,7 +51,6 @@ export function Offline({ contactEmail }: { contactEmail: string | null }) {
 }
 
 export function Chat({ slug, businessName, contactEmail }: { slug: string; businessName: string; contactEmail: string | null }) {
-  const conversationId = useRef<string | undefined>(undefined);
   const [input, setInput] = useState("");
   const { messages, sendMessage, setMessages, status, error } = useChat<ChatUIMessage>({
     transport: new DefaultChatTransport({
@@ -60,12 +59,12 @@ export function Chat({ slug, businessName, contactEmail }: { slug: string; busin
       prepareSendMessagesRequest: ({ messages: all }) => {
         const last = all[all.length - 1];
         const message = last?.parts.map((p) => (p.type === "text" ? p.text : "")).join("") ?? "";
-        return { body: { slug, conversationId: conversationId.current, message } };
+        // The conversation id lives in localStorage, so a refresh keeps the chat.
+        return { body: { slug, conversationId: localStorage.getItem(storageKey(slug)) ?? undefined, message } };
       },
     }),
     onData: (part) => {
       if (part.type !== "data-conversation") return;
-      conversationId.current = part.data.conversationId;
       localStorage.setItem(storageKey(slug), part.data.conversationId);
     },
   });
@@ -74,7 +73,6 @@ export function Chat({ slug, businessName, contactEmail }: { slug: string; busin
   useEffect(() => {
     const saved = localStorage.getItem(storageKey(slug));
     if (!saved) return;
-    conversationId.current = saved;
     void fetch(`/api/chat?${new URLSearchParams({ slug, conversationId: saved })}`)
       .then((res) => (res.ok ? (res.json() as Promise<ChatHistoryResponse>) : null))
       .then((history) => {
@@ -102,7 +100,6 @@ export function Chat({ slug, businessName, contactEmail }: { slug: string; busin
 
   function startOver() {
     localStorage.removeItem(storageKey(slug));
-    conversationId.current = undefined;
     setMessages([]);
   }
 
