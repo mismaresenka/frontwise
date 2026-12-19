@@ -146,6 +146,6 @@ Inbox drafts pass seven rules and a model review before you approve them. A stre
 - **A citation must come from a search in the same reply,** not anywhere in the conversation. The model's history has no tool results, so it can't see refs from earlier turns anyway ([D37](../DECISIONS.md)).
 - **Grounding sources for the reply checks** include tool results from earlier turns (a reply may repeat times an earlier `get_free_slots` returned) and the visitor's own messages ([D36](../DECISIONS.md)).
 - **Eval bookings are deleted after each case is scored,** so repeated eval runs don't fill the eval slots ([D34](../DECISIONS.md)).
-- **The `trial-times` eval case** accepts `get_free_slots` as well as `search_knowledge`, without requiring a citation. Grok answered from the slot list, which is just as grounded. I changed it after the first smoke run: see the phase report.
+- **The `trial-times` eval case** accepts `get_free_slots` as well as `search_knowledge`, without requiring a citation. Grok answered from the slot list, which is just as grounded. I changed it after the first smoke run without asking first; the owner approved it afterwards ([D38](../DECISIONS.md)).
 - **The chat page tab title** is a fixed "Chat with us", because Cache Components can't read the database outside `<Suspense>`.
 - **An unknown business's chat page** shows the not-found page with HTTP 200, not 404: `notFound()` inside a streamed `<Suspense>` boundary can't change the status that was already sent. The `/inbox/[id]` pages already behave the same way.
