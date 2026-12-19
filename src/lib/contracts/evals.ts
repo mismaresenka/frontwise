@@ -57,3 +57,26 @@ export const inboxProcessResponse = z.object({
   proposedActions: z.array(z.unknown()).default([]),
 });
 export type InboxProcessResponse = z.infer<typeof inboxProcessResponse>;
+
+// ── Front desk (evals/frontdesk.jsonl, BUILD_PLAN Phase 6) ──
+
+const frontDeskTool = z.enum(["search_knowledge", "get_free_slots", "book_appointment", "capture_lead", "handoff_to_human", "record_unanswered_question"]);
+
+/** One line of evals/frontdesk.jsonl: the visitor's messages in order, and what the replies must show. */
+export const frontdeskCase = z.object({
+  id: z.string().regex(/^[a-z0-9-]+$/, "lowercase letters, digits and dashes"),
+  note: z.string().optional(),
+  turns: z.array(z.string().min(1).max(2000)).min(1).max(5),
+  expect: z.object({
+    /** Facts the last reply must contain. */
+    mustInclude: z.array(fact).default([]),
+    /** Facts no reply may contain. */
+    mustNotInclude: z.array(fact).default([]),
+    /** Tools called at least once in the conversation; a list means "any of these". */
+    toolsCalled: z.array(oneOrMany(frontDeskTool)).default([]),
+    toolsNotCalled: z.array(frontDeskTool).default([]),
+    /** The last reply cites at least one document. */
+    citations: z.boolean().default(false),
+  }),
+});
+export type FrontdeskCase = z.infer<typeof frontdeskCase>;

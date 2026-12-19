@@ -20,6 +20,7 @@
     "smoke": "node --env-file=.env scripts/smoke-login.mjs",
     "test:rag": "vitest run --config vitest.rag.config.mts",
     "eval:inbox": "tsx --env-file=.env evals/run.ts",
+    "eval:frontdesk": "tsx --env-file=.env evals/frontdesk.ts",
     "seed:pdf": "node scripts/make-seed-pdf.mjs",
     "n8n:up": "node --env-file-if-exists=.env scripts/compose.mjs --profile n8n up -d n8n",
     "n8n:down": "node --env-file-if-exists=.env scripts/compose.mjs --profile n8n stop n8n",

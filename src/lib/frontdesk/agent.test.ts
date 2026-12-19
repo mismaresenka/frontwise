@@ -1,5 +1,4 @@
-import { simulateReadableStream } from "ai";
-import { MockLanguageModelV4 } from "ai/test";
+import type { MockLanguageModelV4 } from "ai/test";
 import { readFileSync } from "node:fs";
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +9,7 @@ import { syncPrompt } from "@/lib/prompts";
 import { enqueue } from "@/lib/queue";
 import { updateSettings } from "@/lib/settings";
 import { resetDb } from "@/test/db";
+import { call, down, finish, scripted, text } from "@/test/mock-model";
 import { FRONT_DESK_PROMPT, respond, stripRefs, TurnLimitError } from "./agent";
 import { openConversation, MAX_VISITOR_TURNS, saveMessage } from "./conversations";
 
@@ -29,43 +29,6 @@ vi.mock("@/lib/rag/search", () => ({
     },
   ]),
 }));
-
-type Chunk = Record<string, unknown>;
-const usage = (input: number, output: number) => ({
-  inputTokens: { total: input, noCache: input, cacheRead: undefined, cacheWrite: undefined },
-  outputTokens: { total: output, text: output, reasoning: undefined },
-});
-const finish = (reason: "stop" | "tool-calls", cost?: number): Chunk => ({
-  type: "finish",
-  finishReason: { unified: reason, raw: undefined },
-  usage: usage(100, 20),
-  ...(cost !== undefined && { providerMetadata: { openrouter: { usage: { cost } } } }),
-});
-const text = (t: string): Chunk[] => [
-  { type: "text-start", id: "t" },
-  { type: "text-delta", id: "t", delta: t },
-  { type: "text-end", id: "t" },
-];
-const call = (toolName: string, input: unknown, id = `call-${toolName}`): Chunk => ({
-  type: "tool-call",
-  toolCallId: id,
-  toolName,
-  input: JSON.stringify(input),
-});
-
-/** A model that answers each step with the next script. */
-function scripted(...steps: Chunk[][]) {
-  let i = 0;
-  return new MockLanguageModelV4({
-    doStream: async () => ({ stream: simulateReadableStream({ chunks: (steps[Math.min(i++, steps.length - 1)] ?? []) as never }) }),
-  });
-}
-const down = () =>
-  new MockLanguageModelV4({
-    doStream: async () => {
-      throw new Error("upstream down");
-    },
-  });
 
 let business: typeof businesses.$inferSelect;
 // Thursday 17 Dec 2026, 10am in Manila: the next trial slots are Saturday 19 Dec at 8am and 10am.
