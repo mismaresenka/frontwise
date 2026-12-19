@@ -1,6 +1,6 @@
 # Phase 6: Front desk chat
 
-Branch: `phase-6-front-desk` · Status: **draft, waiting for answers to Q1–Q3**
+Branch: `phase-6-front-desk` · Status: **approved 2026-12-19 (Q1 A, Q2 A, Q3 B), in progress**
 
 ## Goal
 
@@ -72,13 +72,13 @@ A public chat for each business at `/b/[slug]/chat`. It answers customers from t
    - the public route not redirecting to login
 10. **Docs:** CONTRACTS (the chat API, the tool inputs and outputs), ARCHITECTURE, DECISIONS and the README scripts table.
 
-## Open questions
+## Decisions (answered 2026-12-19: A, A, B)
 
 ### Q1. Where do free slots come from until Phase 7 moves booking to GHL?
 
 The class timetable is a markdown document, so the agent can't book against it directly.
 
-- **A (recommended): trial slots set in the business's settings.**
+- **A (recommended, chosen): trial slots set in the business's settings.**
   - Saturdays at 8am and 10am, 8 places each, editable in the seed. `get_free_slots` lists the next 4 weeks of them, minus places already taken.
   - Bookings go in `calendar_events`, which already holds the owner's calendar, plus new `conversation_id`, `attendee_name`, `attendee_email` and `slot` columns. No dashboard page shows calendar events yet, so bookings appear on the Conversations pages.
   - Phase 7 replaces the slot list and the insert with GHL calls.
@@ -90,7 +90,7 @@ The class timetable is a markdown document, so the agent can't book against it d
 
 BUILD_PLAN §6 says pause stops anything "that would lead to sending". A chat reply reaches a customer straight away, with no approval step.
 
-- **A (recommended): while paused, the chat page says it's offline** and offers your email address. No model is called and nothing is booked.
+- **A (recommended, chosen): while paused, the chat page says it's offline** and offers your email address. No model is called and nothing is booked.
 - **B: the chat still answers questions, but booking, lead capture and handoff are refused while paused.** More stays useful, but the pause isn't total.
 - **C: pause doesn't affect the chat**, and only the inbox is paused.
 
@@ -101,7 +101,7 @@ The spending cap blocks the chat in every option. When it's reached, the chat sh
 Inbox drafts pass seven rules and a model review before you approve them. A streamed chat reply appears as it's written, so it can't be checked before the visitor sees it unless streaming is given up.
 
 - **A: prompt rules and evals only.** Simplest, but nothing checks real chats.
-- **B (recommended): check each finished reply afterwards.** The grounded-facts, links and banned-phrase rules (the same functions as for inbox drafts) run on every finished reply. The result is stored on the message, a failure is flagged on the Conversations page, and the evals score it. It doesn't stop a bad reply, but every one is visible to you and measured.
+- **B (recommended, chosen): check each finished reply afterwards.** The grounded-facts, links and banned-phrase rules (the same functions as for inbox drafts) run on every finished reply. The result is stored on the message, a failure is flagged on the Conversations page, and the evals score it. It doesn't stop a bad reply, but every one is visible to you and measured.
 - **C: buffer the whole reply and check it before showing it.** The strictest option. Streaming goes, so each reply takes 5–15 seconds to appear, and BUILD_PLAN asks for streaming.
 
 ## Decided without asking (tell me if you disagree)
