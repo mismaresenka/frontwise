@@ -46,7 +46,7 @@ Stop everything with `pnpm dev:down`. To run the app on the host instead of in a
 
 ### After pulling changes from another machine
 
-1. Run `pnpm install`, `pnpm env:supabase` and `pnpm db:migrate`.
+1. Run `pnpm install`, `pnpm env:supabase`, `pnpm db:migrate` and `pnpm db:seed` (the seed brings new prompts and business settings, such as the front desk's trial slots; it's safe to rerun).
 2. If `package.json` or `pnpm-lock.yaml` changed, the `app` and `worker` containers still hold their old `node_modules` in volumes, and you'll see "Module not found".
    - **Docker:** `node scripts/compose.mjs up -d --build --force-recreate --renew-anon-volumes app worker`
    - **Podman:** podman-compose names these volumes and reattaches them to new containers, so remove them first. Run this in PowerShell:
