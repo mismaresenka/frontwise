@@ -114,6 +114,39 @@ OpenAI-compatible chat completions for n8n's **Custom Endpoint Chat Model** node
 - **Fallback:** if OpenRouter fails before answering (network, 5xx or 429), the call is retried once on the job's fallback model. Not with `x-frontwise-model`, and never after streaming has started.
 - **Runs:** one row per attempt, with source `n8n`, the tokens and cost OpenRouter reports, latency, and `payload.proxy = true`.
 
+## Front desk chat (public, Phase 6: `src/lib/contracts/chat.ts`)
+
+No secret and no login: every field is visitor input. `src/proxy.ts` leaves `/b/*` and `/api/chat` public.
+
+### `POST /api/chat`
+- **Body:** `{ "slug", "conversationId"?, "message" }`. `message` is 1–2,000 characters. Only the new message is sent: the history always comes from the database. An unknown or foreign `conversationId` starts a new conversation.
+- **200:** an AI SDK UI-message stream: `start`, a transient `data-conversation` part `{ conversationId }` (the browser keeps it in `localStorage`), the reply's text, then `data-citations` `[{ ref, documentTitle, quote }]`, then `finish`. Tool calls and their results stay on the server. The reply text keeps its `[S1]` markers; the browser turns them into footnotes.
+- **Errors:** `{ "error": { "code", "message" }, "offline"? }`.
+
+| Status | `code` | When |
+| --- | --- | --- |
+| 400 | `invalid_request` | Fails the schema |
+| 404 | `unknown_business` | No business with that slug |
+| 423 | `paused` | The assistant is paused. `offline: { reason, contactEmail }`; nothing is created or called ([D35](DECISIONS.md)) |
+| 503 | `spend_cap` | Today's AI spending cap is reached. `offline` as above; the visitor's message is saved |
+| 429 | `turn_limit` | The conversation has 30 visitor messages |
+
+### `GET /api/chat?slug=…&conversationId=…`
+- **200:** `{ "conversationId", "messages": [{ "id", "role", "text", "citations" }] }`, only for a web conversation of that business (otherwise an empty list).
+
+### Agent tools (`src/lib/ai/tools/front-desk.ts`)
+
+Each tool validates its own input, because visitors write the text the model passes to it.
+
+| Tool | Input | Output |
+| --- | --- | --- |
+| `search_knowledge` | `{ query }` (≤ 300 chars) | `{ results: [{ ref, document, heading, effectiveDate, superseded, content }] }`, refs `S1`… for this reply ([D37](DECISIONS.md)) |
+| `get_free_slots` | `{}` | `{ slots: [{ slotId, label, placesLeft }] }`: the next 4 weeks of trial classes, starting at least an hour from now; never who booked |
+| `book_appointment` | `{ slotId, name, email }` | `{ status: "booked" \| "already_booked" \| "full" \| "unknown_slot", slotId, label?, eventId? }`; a booking also records the lead ([D34](DECISIONS.md)) |
+| `capture_lead` | `{ name, email, interest? }` | `{ saved: true }`; the conversation becomes `lead` (a `handoff` stays `handoff`) |
+| `handoff_to_human` | `{ summary, email?, name? }` | `{ handedOff: true }`, or `{ handedOff: false, reason }` without an email. Marks the conversation `handoff` and queues a Telegram `notify` (not for eval conversations) |
+| `record_unanswered_question` | `{ question }` | `{ recorded: true }`; listed on the Unanswered page |
+
 ## n8n webhooks Next.js calls
 
 | Webhook | Payload | Status |

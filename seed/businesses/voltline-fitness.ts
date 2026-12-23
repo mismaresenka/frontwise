@@ -20,5 +20,11 @@ export const voltlineFitness = {
     ],
     allowedLinkDomains: ["voltlinefitness.test"],
     followUpDays: 3,
+    contactEmail: "hello@voltlinefitness.test",
+    // Matches the class timetable: Saturday trial classes at 8am and 10am, 45 minutes (DECISIONS D34).
+    trialSlots: [
+      { weekday: 6, time: "08:00", durationMinutes: 45, capacity: 8 },
+      { weekday: 6, time: "10:00", durationMinutes: 45, capacity: 8 },
+    ],
   } satisfies BusinessSettings,
 };

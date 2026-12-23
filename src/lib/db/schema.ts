@@ -89,12 +89,25 @@ export const runSource = pgEnum("run_source", ["n8n", "nextjs", "worker"]);
 export const runStatus = pgEnum("run_status", ["started", "succeeded", "failed", "skipped"]);
 export const alertLevel = pgEnum("alert_level", ["info", "warning", "error"]);
 export const evalSuite = pgEnum("eval_suite", ["inbox", "frontdesk"]);
+export const conversationChannel = pgEnum("conversation_channel", ["web", "ghl_sms", "ghl_webchat"]);
+// open → lead (contact details captured) → handoff (the owner takes over). A booking shows through calendar_events.
+export const conversationStatus = pgEnum("conversation_status", ["open", "lead", "handoff"]);
+// "eval" conversations come from pnpm eval:frontdesk and stay out of the owner's pages and real slot counts.
+export const conversationSource = pgEnum("conversation_source", ["web", "eval"]);
+export const messageRole = pgEnum("message_role", ["user", "assistant"]);
 
 // ── Core ──
+/** A weekly bookable trial class (front desk, DECISIONS D34). `time` is local to the business timezone. */
+export type TrialSlot = { weekday: 0 | 1 | 2 | 3 | 4 | 5 | 6; time: `${number}:${number}`; durationMinutes: number; capacity: number };
+
 export type BusinessSettings = {
   bannedPhrases: string[];
   allowedLinkDomains: string[];
   followUpDays: number;
+  /** Shown to chat visitors when the front desk is offline. Optional until `pnpm db:seed` adds it. */
+  contactEmail?: string;
+  /** Bookable trial classes until Phase 7 moves booking to GHL. */
+  trialSlots?: TrialSlot[];
 };
 
 // RLS is on with no policies: Supabase's Data API (anon/authenticated roles) sees nothing.
@@ -264,16 +277,77 @@ export const tasks = pgTable("tasks", {
   ...timestamps(),
 }).enableRLS();
 
-export const calendarEvents = pgTable("calendar_events", {
+// ── Front desk (Phase 6) ──
+export const conversations = pgTable(
+  "conversations",
+  {
+    id: id(),
+    businessId: businessId(),
+    channel: conversationChannel("channel").notNull().default("web"),
+    source: conversationSource("source").notNull().default("web"),
+    visitorName: text("visitor_name"),
+    visitorEmail: text("visitor_email"),
+    /** What the lead is interested in, from capture_lead. */
+    interest: text("interest"),
+    status: conversationStatus("status").notNull().default("open"),
+    ghlContactId: text("ghl_contact_id"),
+    ...timestamps(),
+  },
+  (t) => [index("conversations_business_created_idx").on(t.businessId, t.createdAt)],
+).enableRLS();
+
+/** A citation as the visitor sees it: the chunk, its document and the quoted text. */
+export type ChatCitation = { ref: string; chunkId: string; documentTitle: string; quote: string };
+export type ChatToolCall = { toolName: string; input: unknown; output: unknown };
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: id(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    role: messageRole("role").notNull(),
+    content: text("content").notNull(),
+    citations: jsonb("citations").$type<ChatCitation[]>().notNull().default([]),
+    toolCalls: jsonb("tool_calls").$type<ChatToolCall[]>().notNull().default([]),
+    /** The rules run on a finished reply (DECISIONS D36); null for visitor messages. */
+    checkResult: jsonb("check_result").$type<{ passed: boolean; rules: { rule: string; passed: boolean; reasons: string[] }[] }>(),
+    runId: uuid("run_id").references(() => runs.id, { onDelete: "set null" }),
+    model: text("model"),
+    ...timestamps(),
+  },
+  (t) => [index("messages_conversation_created_idx").on(t.conversationId, t.createdAt)],
+).enableRLS();
+
+export const unansweredQuestions = pgTable("unanswered_questions", {
   id: id(),
   businessId: businessId(),
-  sourceEmailId: sourceEmailId(),
-  title: text("title").notNull(),
-  startsAt: ts("starts_at").notNull(),
-  endsAt: ts("ends_at").notNull(),
-  googleEventId: text("google_event_id").unique(),
+  question: text("question").notNull(),
+  conversationId: uuid("conversation_id").references(() => conversations.id, { onDelete: "cascade" }),
+  resolved: boolean("resolved").notNull().default(false),
   ...timestamps(),
 }).enableRLS();
+
+export const calendarEvents = pgTable(
+  "calendar_events",
+  {
+    id: id(),
+    businessId: businessId(),
+    sourceEmailId: sourceEmailId(),
+    title: text("title").notNull(),
+    startsAt: ts("starts_at").notNull(),
+    endsAt: ts("ends_at").notNull(),
+    googleEventId: text("google_event_id").unique(),
+    // Set for a trial booked through the front desk chat (DECISIONS D34).
+    conversationId: uuid("conversation_id").references(() => conversations.id, { onDelete: "cascade" }),
+    attendeeName: text("attendee_name"),
+    attendeeEmail: text("attendee_email"),
+    ...timestamps(),
+  },
+  // Booking the same slot twice in one conversation is one booking (NULLs, e.g. Google events, never clash).
+  (t) => [unique("calendar_events_conversation_slot").on(t.conversationId, t.startsAt)],
+).enableRLS();
 
 // ── Operations ──
 export const runs = pgTable(

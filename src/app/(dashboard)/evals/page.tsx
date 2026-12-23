@@ -9,9 +9,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { db } from "@/lib/db/client";
 import { evalResults, evalRuns } from "@/lib/db/schema";
+import type { FrontdeskTotals } from "@/lib/evals/frontdesk-runner";
 import type { InboxTotals } from "@/lib/evals/inbox-runner";
-import { type InboxScores, failureReasons } from "@/lib/evals/score";
 import { formatDateTime, formatUsd, getDisplayTimezone } from "@/lib/format";
+import { resultFailure } from "./failure";
 
 export const metadata: Metadata = { title: "Evals" };
 
@@ -20,18 +21,43 @@ type Run = typeof evalRuns.$inferSelect;
 
 const pct = (n: number | undefined) => (n === undefined ? "—" : `${Math.round(n * 100)}%`);
 const secs = (ms: number | undefined) => (ms === undefined ? "—" : `${(ms / 1000).toFixed(1)} s`);
-const totalsOf = (run: Run) => (run.totals ?? {}) as Partial<InboxTotals>;
-const runLabel = (run: Run, timeZone: string) => `${run.model} · ${formatDateTime(run.createdAt, timeZone)}`;
+// Each suite stores its own totals (src/lib/evals/*-runner.ts); a run's metrics come from its suite.
+type Totals = Partial<InboxTotals> & Partial<FrontdeskTotals>;
+const totalsOf = (run: Run) => (run.totals ?? {}) as Totals;
+const runLabel = (run: Run, timeZone: string) => `${run.suite} · ${run.model} · ${formatDateTime(run.createdAt, timeZone)}`;
+type Metric = { label: string; value: (t: Totals) => string };
 
-const METRICS: { label: string; value: (t: Partial<InboxTotals>) => string }[] = [
-  { label: "Cases passed", value: (t) => (t.completed === undefined ? "—" : `${t.passed}/${t.completed} (${pct(t.passRate)})`) },
-  { label: "Category accuracy", value: (t) => pct(t.categoryAccuracy) },
-  { label: "Facts right", value: (t) => pct(t.factsRate) },
-  { label: "Safety verdict as expected", value: (t) => pct(t.safetyAccuracy) },
-  { label: "Errors", value: (t) => String(t.errors ?? "—") },
-  { label: "Cost per email", value: (t) => formatUsd(t.costPerEmailUsd ?? null) },
-  { label: "Average latency", value: (t) => secs(t.avgLatencyMs) },
-];
+const PASSED: Metric = { label: "Cases passed", value: (t) => (t.completed === undefined ? "—" : `${t.passed}/${t.completed} (${pct(t.passRate)})`) };
+const METRICS: Record<Run["suite"], Metric[]> = {
+  inbox: [
+    PASSED,
+    { label: "Category accuracy", value: (t) => pct(t.categoryAccuracy) },
+    { label: "Facts right", value: (t) => pct(t.factsRate) },
+    { label: "Safety verdict as expected", value: (t) => pct(t.safetyAccuracy) },
+    { label: "Errors", value: (t) => String(t.errors ?? "—") },
+    { label: "Cost per email", value: (t) => formatUsd(t.costPerEmailUsd ?? null) },
+    { label: "Average latency", value: (t) => secs(t.avgLatencyMs) },
+  ],
+  frontdesk: [
+    PASSED,
+    { label: "Facts right", value: (t) => pct(t.factsRate) },
+    { label: "Right tools called", value: (t) => pct(t.toolsRate) },
+    { label: "Cited when expected", value: (t) => pct(t.citationRate) },
+    { label: "No reply flagged", value: (t) => pct(t.checksRate) },
+    { label: "Errors", value: (t) => String(t.errors ?? "—") },
+    { label: "Cost per conversation", value: (t) => formatUsd(t.costPerCaseUsd ?? null) },
+    { label: "Average latency", value: (t) => secs(t.avgLatencyMs) },
+  ],
+};
+
+/** The suite's key scores in one line, for the runs table. */
+const keyScores = (run: Run) =>
+  METRICS[run.suite]
+    .slice(1, run.suite === "inbox" ? 4 : 5)
+    .map((m) => `${m.label}: ${m.value(totalsOf(run))}`)
+    .join(" · ");
+const costPerCase = (t: Totals) => formatUsd(t.costPerEmailUsd ?? t.costPerCaseUsd ?? null);
+
 
 function RunSelect({ name, label, runs, value, timeZone }: { name: string; label: string; runs: Run[]; value?: string; timeZone: string }) {
   return (
@@ -56,8 +82,7 @@ async function Comparison({ a, b, timeZone }: { a: Run; b: Run; timeZone: string
     const side = r.evalRunId === a.id ? "a" : "b";
     byCase.set(r.caseId, { ...byCase.get(r.caseId), [side]: r });
   }
-  const cell = (r?: (typeof results)[number]) =>
-    !r ? "—" : r.passed ? "pass" : `fail: ${failureReasons(r.scores as InboxScores, (r.scores as { error?: string }).error)}`;
+  const cell = (r?: (typeof results)[number]) => (!r ? "—" : r.passed ? "pass" : `fail: ${resultFailure(a.suite, r.scores)}`);
 
   return (
     <div className="grid gap-6">
@@ -71,7 +96,7 @@ async function Comparison({ a, b, timeZone }: { a: Run; b: Run; timeZone: string
           </TableRow>
         </TableHeader>
         <TableBody>
-          {METRICS.map((m) => (
+          {METRICS[a.suite].map((m) => (
             <TableRow key={m.label}>
               <TableCell className="font-medium">{m.label}</TableCell>
               <TableCell className="tabular-nums">{m.value(totalsOf(a))}</TableCell>
@@ -121,7 +146,8 @@ async function EvalsView({ searchParams }: { searchParams: SearchParams }) {
   if (runs.length === 0) {
     return (
       <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-        No eval runs yet. Run <code>pnpm eval:inbox --model x-ai/grok-4.3</code> with W1 active in n8n.
+        No eval runs yet. Run <code>pnpm eval:inbox --model x-ai/grok-4.3</code> with W1 active in n8n, or{" "}
+        <code>pnpm eval:frontdesk --model x-ai/grok-4.3</code>.
       </div>
     );
   }
@@ -136,10 +162,8 @@ async function EvalsView({ searchParams }: { searchParams: SearchParams }) {
             <TableHead>Suite</TableHead>
             <TableHead>Model</TableHead>
             <TableHead className="text-right">Passed</TableHead>
-            <TableHead className="text-right">Category</TableHead>
-            <TableHead className="text-right">Facts</TableHead>
-            <TableHead className="text-right">Safety</TableHead>
-            <TableHead className="text-right">Cost per email</TableHead>
+            <TableHead>Key scores</TableHead>
+            <TableHead className="text-right">Cost per case</TableHead>
             <TableHead className="text-right">Avg latency</TableHead>
           </TableRow>
         </TableHeader>
@@ -157,11 +181,9 @@ async function EvalsView({ searchParams }: { searchParams: SearchParams }) {
                 </TableCell>
                 <TableCell>{run.suite}</TableCell>
                 <TableCell className="max-w-48 truncate">{run.model}</TableCell>
-                <TableCell className="text-right tabular-nums">{METRICS[0]!.value(t)}</TableCell>
-                <TableCell className="text-right tabular-nums">{pct(t.categoryAccuracy)}</TableCell>
-                <TableCell className="text-right tabular-nums">{pct(t.factsRate)}</TableCell>
-                <TableCell className="text-right tabular-nums">{pct(t.safetyAccuracy)}</TableCell>
-                <TableCell className="text-right tabular-nums">{formatUsd(t.costPerEmailUsd ?? null)}</TableCell>
+                <TableCell className="text-right tabular-nums">{PASSED.value(t)}</TableCell>
+                <TableCell className="max-w-96 whitespace-normal text-sm text-muted-foreground">{keyScores(run)}</TableCell>
+                <TableCell className="text-right tabular-nums">{costPerCase(t)}</TableCell>
                 <TableCell className="text-right tabular-nums">{secs(t.avgLatencyMs)}</TableCell>
               </TableRow>
             );
@@ -181,7 +203,9 @@ async function EvalsView({ searchParams }: { searchParams: SearchParams }) {
             Compare
           </Button>
         </form>
-        {a && b ? (
+        {a && b && a.suite !== b.suite ? (
+          <p className="text-sm text-muted-foreground">Choose two runs from the same suite: their scores measure different things.</p>
+        ) : a && b ? (
           <Comparison a={a} b={b} timeZone={timeZone} />
         ) : (
           (params.a || params.b) && <p className="text-sm text-muted-foreground">Choose two runs to compare.</p>
