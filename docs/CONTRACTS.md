@@ -206,21 +206,21 @@ Build the **test-mode path first**: it needs no Google credentials, and the eval
   - Base URL: `http://host.docker.internal:3000/api/llm/v1`
   - Authentication: **API Key in Header**, Header Name `x-internal-secret`, key `INTERNAL_API_SECRET`, no prefix
   - To bypass the proxy (for example while debugging), set Base URL to `https://openrouter.ai/api/v1` with Authentication **Bearer Token** = your OpenRouter key, and type a real model id in the node. Cost tracking and the spending cap don't cover calls made this way.
-- [ ] **Gmail OAuth2** (live path only; you can skip it for now). Needs a Google Cloud OAuth client with the Gmail API enabled, and n8n's redirect URL added to it.
+- [ ] **Gmail OAuth2 API** (live path only). Pick this type, not the generic "Google OAuth2 API", which sends no scopes and fails with `Missing required parameter: scope`. Needs a Google Cloud OAuth client with the Gmail API enabled, and n8n's redirect URL added to it. While the Google app is in Testing, the sign-in expires after 7 days and has to be renewed.
 
 ### 2. Triggers and one shape for both
 - [ ] **Webhook** node: POST, path `inbox-process`, Authentication: Header Auth (`frontwise-webhook`), Respond: **Using 'Respond to Webhook' Node**.
   - Body: `{ mode: "test", businessSlug, gmailMessageId, gmailThreadId, fromEmail, fromName?, replyTo?, subject, bodyText, receivedAt, model?, evalCase? }`
   - The eval runner sends a unique `gmailMessageId` per run (`eval-<evalRunId>-<caseId>`), so `/emails` never reports a duplicate.
-- [ ] **Gmail Trigger** (live path): poll every minute, **Simplify off** so the full body and the Reply-To come through.
-- [ ] After each trigger, a **Set** node named `Email` produces the same fields. For Gmail, map:
+- [ ] **Gmail Trigger** (live path): poll every minute, **Simplify off** so the full body and the Reply-To come through, **Max Emails per Poll 1** ([D40](DECISIONS.md)) and Search `in:inbox -from:me`. Publish W1 in only one n8n at a time: two would both process the same mailbox.
+- [ ] After each trigger, a **Set** node (`From webhook`, `From Gmail`) produces the same fields. For Gmail, map:
   - `mode` = `live`, `businessSlug` = `voltline-fitness`
   - `gmailMessageId` = `id`, `gmailThreadId` = `threadId`
   - `fromEmail` / `fromName` = `from.value[0].address` / `.name`
   - `replyTo` = `replyTo.value[0].address`
   - `subject`, `bodyText` = `text`, `receivedAt` = `date`
   - Check these field names against the trigger's real output.
-- [ ] Both Set nodes go into one **No Op** node named `Start`, so every later node reads `$('Email')`-style fields from a single place.
+- [ ] Both Set nodes go into one **No Op** node named `Start`, so every later node reads `$('Start')` fields from a single place.
 
 ### 3. Report the run and register the email
 - [ ] **HTTP Request** `POST /api/internal/runs`: `{ action: "start", kind: "inbox_agent", externalId: "{{$execution.id}}" }`. Keep `runId`.
@@ -247,7 +247,7 @@ Build the **test-mode path first**: it needs no Google credentials, and the eval
 ### 5. Save the classification and check the draft
 - [ ] **HTTP Request** `PATCH /api/internal/emails/{{emailId}}` with the agent's `classification`. Keep the returned `status`.
 - [ ] **IF** `status == "drafting"` and `draft` isn't null:
-  - **HTTP Request** `POST /api/internal/tools/check-draft` with `{ emailId, body: draft.body, citations: draft.citations, to: [replyTo || fromEmail] }`. Use Never Error, and stop on 423.
+  - **HTTP Request** `POST /api/internal/tools/check-draft` with `{ emailId, body: draft.body, citations: draft.citations, to: [replyTo || fromEmail] }`. Set On Error to **Continue (using error output)**, so it still retries. The error output goes to `Pause midway?`: a 423 ends the run as `skipped`, anything else fails it. `/drafts` and `/approvals` work the same way.
   - Leave out `model`: check-draft takes it from the proxy's latest run for this email. Only when you bypass the proxy, send the model id yourself.
 
 ### 6. Branch on mode
@@ -256,9 +256,9 @@ Build the **test-mode path first**: it needs no Google credentials, and the eval
 - [ ] **Live:**
   - Check passes → Gmail **Create draft** (in `gmailThreadId`, to `replyTo || fromEmail`, body `draft.body`) → `POST /drafts { draftId: check.draftId, gmailDraftId }` → `POST /approvals { draftId }`.
   - Check fails → `POST /notify` with the subject and every failed check's `reasons`.
-  - `spam` or newsletter → Gmail add label and archive.
-  - For each `proposedActions` item of type `create_task` → Google Tasks create → `POST /tasks`.
-- [ ] Last node on every path: `POST /runs { action: "finish", runId }`. An error path sends `{ action: "fail", runId, error }`.
+  - `spam` or `newsletter` → add the Gmail label `Frontwise-filtered` (create it in Gmail first) and archive by removing `INBOX`.
+  - *(Not built yet: needs a Google Tasks credential)* For each `proposedActions` item of type `create_task` → Google Tasks create → `POST /tasks`.
+- [ ] Last node on every path: `POST /runs { action: "finish", runId }`, with `status: "skipped"` for a duplicate or paused email. W7 marks a crashed run as failed through `/alerts`.
 
 ### 7. Settings and test
 - [ ] Workflow settings: **Error workflow = W7**. On every HTTP Request and Gmail node, turn on **Retry On Fail** (3 tries, 2 s wait).
@@ -271,4 +271,4 @@ Build the **test-mode path first**: it needs no Google credentials, and the eval
   - the reply is the JSON from step 6
   - the email shows on the Inbox page
   - Runs has the workflow run, plus one model run *(Phase 5: once the proxy is live)*
-- [ ] Export the workflow (without credentials) to `n8n/workflows/w1-inbox.json`.
+- [ ] Export the workflow (without credentials) to `n8n/workflows/w1-inbox.json`. After importing it on another machine, pick the credentials, the Gmail label and the error workflow (W7) again.
