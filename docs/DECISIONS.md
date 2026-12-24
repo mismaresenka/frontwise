@@ -202,3 +202,9 @@ One entry per notable decision: context, options, choice, why. Newest last.
 - **Choice:** `mistralai/mistral-5-flash` ($0.084 / $0.24 per 1M tokens), approved by the owner. With the real review prompt on one good and four bad drafts, three times each, it was right 15 of 15 times (large 13, small 12; both rejected good drafts, and all three caught every bad one). Gemini joins the retired defaults, so the seed upgrades existing settings that still use it.
 - **Why:** it works from where the project runs, costs less than Gemini, and is never the drafter's provider (xAI, or Anthropic as the fallback). Known gap: the drafting fallback, `anthropic/claude-haiku-5.5`, was refused too, so an xAI outage would currently stop drafting. A Mistral fallback wouldn't help, because its drafts couldn't be reviewed by Mistral.
 - **Result:** the full inbox eval passed 27/30 (28/30 with Gemini on 2026-12-14), and all 24 reviews ran. The new failure, `booking-trial`, is a fair catch: the draft said "We'll get you booked in" without knowing whether there was space, and Mistral flagged that promise in 8 of 8 repeat reviews. The case's expected verdict is unchanged; the drafting prompt is what needs work.
+
+## D40. W1 takes one live email per run (2026-12-24)
+- **Context:** the Gmail Trigger can return up to 50 emails in one execution, but W1 was built and tested for one.
+- **Options:** loop over the emails inside W1; start a sub-workflow per email; set the trigger's Max Emails per Poll to 1.
+- **Choice:** Max Emails per Poll 1. The trigger keeps the rest in its own queue and hands over one per minute.
+- **Why:** one email that fails can't stop the others, each email gets its own run and alert, and it needs no extra nodes. The cost is speed: ten emails arriving together take ten minutes, which is fine for this demo.
