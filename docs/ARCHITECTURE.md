@@ -55,7 +55,7 @@ upload ─► storage/documents/… ─► extract ─► chunk ─► Ollama /a
 query  ─► Ollama (search_query:) ─┬─► HNSW cosine top 20 ─┐
                                   └─► full-text top 20 ───┴─► RRF ─► superseded × 0.5 ─► results
 ```
-- **Safety checks:** `src/lib/safety/`. Seven pure rules (recipient, attachments, grounded facts, links, shape, banned phrases, category), then a model review from a different provider (`google/gemini-3.1-flash-lite` by default), which fails closed ([D23](DECISIONS.md), [D24](DECISIONS.md)).
+- **Safety checks:** `src/lib/safety/`. Seven pure rules (recipient, attachments, grounded facts, links, shape, banned phrases, category), then a model review from a different provider (`mistralai/mistral-5-flash` by default), which fails closed ([D23](DECISIONS.md), [D24](DECISIONS.md)).
 
 ```
 W1: emails ─► emails/:id ─► tools/check-draft ─┬─ pass ─► (Gmail draft) ─► drafts ─► approvals ─► owner approves
