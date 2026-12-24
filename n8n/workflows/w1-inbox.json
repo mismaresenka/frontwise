@@ -1,5 +1,5 @@
 {
-  "name": "W1 Inbox",
+  "name": "w1",
   "nodes": [
     {
       "parameters": {
@@ -12,15 +12,15 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2.3,
       "position": [
-        -368,
-        512
+        -96,
+        368
       ],
-      "id": "c8a1e17a-c7c3-4716-89cd-8e2c7f0604d0",
+      "id": "a7b1ee4e-e7e8-40cc-97f3-6f7a2d252b29",
       "name": "Webhook",
-      "webhookId": "48a83316-6843-4b95-b20c-d06869394e04",
+      "webhookId": "08f6c25a-67d4-4c66-9fec-cf6bf54901ab",
       "credentials": {
         "httpHeaderAuth": {
-          "id": "7KaB1nPazt5ztMwU",
+          "id": "KNnX2QGGcoUp7nDU",
           "name": "frontwise-webhook"
         }
       }
@@ -108,10 +108,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        -144,
-        512
+        128,
+        368
       ],
-      "id": "283e9326-b7d6-4fe2-a6f2-203ce7cfc0ce",
+      "id": "a2721687-4c42-4beb-9274-11978919a6e3",
       "name": "From webhook"
     },
     {
@@ -119,10 +119,10 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        80,
-        512
+        352,
+        464
       ],
-      "id": "1f5833dd-59e1-4fc4-9e97-4a6a7331f081",
+      "id": "c02b6647-2d59-433a-af79-56589c1b0cb1",
       "name": "Start"
     },
     {
@@ -139,17 +139,17 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        304,
-        512
+        576,
+        464
       ],
-      "id": "86be5a66-dc4d-4b8e-a17c-97a40838af18",
+      "id": "21a31ef7-99c7-40ab-8714-f73094ed09b8",
       "name": "Run start",
       "retryOnFail": true,
       "waitBetweenTries": 2000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "YnOLZomickIRzTh9",
-          "name": "frontwise-internal"
+          "id": "Ee1nRAhQx8pNytMq",
+          "name": "frontwise-call"
         }
       }
     },
@@ -174,17 +174,17 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        528,
-        512
+        800,
+        464
       ],
-      "id": "b5349918-fde4-46cc-8382-84b3de110bfe",
+      "id": "da216f9d-fb4c-4f5f-8527-44836eb7acd3",
       "name": "Register email",
       "retryOnFail": true,
       "waitBetweenTries": 2000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "YnOLZomickIRzTh9",
-          "name": "frontwise-internal"
+          "id": "Ee1nRAhQx8pNytMq",
+          "name": "frontwise-call"
         }
       }
     },
@@ -275,10 +275,10 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.5,
       "position": [
-        752,
-        480
+        1024,
+        432
       ],
-      "id": "ad02aeef-6fab-4216-af56-66262f543881",
+      "id": "fea11fc5-d5da-47cd-833a-75da09f29945",
       "name": "Switch"
     },
     {
@@ -290,10 +290,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        976,
-        224
+        3952,
+        -112
       ],
-      "id": "2c01ec0c-1a15-465f-bb0f-2353dab5ed29",
+      "id": "bc1939f8-453a-4655-9a95-b81a675f42f9",
       "name": "Respond to Webhook"
     },
     {
@@ -305,10 +305,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        976,
-        416
+        3952,
+        80
       ],
-      "id": "430b2850-5cd8-4391-b579-5fa924c7c074",
+      "id": "e5464014-c9ba-4ba5-bd3c-bae283400ca8",
       "name": "Respond to Webhook1"
     },
     {
@@ -321,17 +321,17 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        976,
-        608
+        1248,
+        592
       ],
-      "id": "67dd2f8a-1a0b-42df-b4d2-cb09257ab470",
+      "id": "48c15f5a-7285-4593-a005-eb0f11471865",
       "name": "Get prompt",
       "retryOnFail": true,
       "waitBetweenTries": 2000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "YnOLZomickIRzTh9",
-          "name": "frontwise-internal"
+          "id": "Ee1nRAhQx8pNytMq",
+          "name": "frontwise-call"
         }
       }
     },
@@ -368,14 +368,14 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatCustomEndpoint",
       "typeVersion": 1,
       "position": [
-        1216,
-        848
+        1488,
+        816
       ],
-      "id": "b9c4aff3-d231-4357-a0f8-ec8d001c3d41",
+      "id": "43cdca35-55b7-424b-9ba2-54c661033a29",
       "name": "Custom Endpoint Chat Model",
       "credentials": {
         "customModelEndpointApi": {
-          "id": "3DgcB7vesxdBsq1U",
+          "id": "3DHwcoyik3FcT1HF",
           "name": "frontwise-llm"
         }
       }
@@ -388,10 +388,10 @@
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        1472,
-        848
+        1744,
+        816
       ],
-      "id": "1800f8f5-21e6-4f88-a8ca-d499a7a9c5e8",
+      "id": "aa73161c-6b21-49a9-83f7-9b80ea93fc9d",
       "name": "Structured Output Parser"
     },
     {
@@ -419,15 +419,15 @@
       "type": "n8n-nodes-base.httpRequestTool",
       "typeVersion": 4.5,
       "position": [
-        1344,
-        848
+        1616,
+        816
       ],
-      "id": "45709cad-bd15-41a3-a11e-1e3feb64d900",
+      "id": "6912b6bb-b932-419c-a50e-2783ff507bcf",
       "name": "knowledge_search",
       "credentials": {
         "httpHeaderAuth": {
-          "id": "YnOLZomickIRzTh9",
-          "name": "frontwise-internal"
+          "id": "Ee1nRAhQx8pNytMq",
+          "name": "frontwise-call"
         }
       }
     },
@@ -443,10 +443,10 @@
       "type": "@n8n/n8n-nodes-langchain.agent",
       "typeVersion": 3.1,
       "position": [
-        1264,
-        608
+        1536,
+        592
       ],
-      "id": "670462fb-a037-47b1-9da1-1fee48612a82",
+      "id": "02974e04-ded5-4879-a363-6d3e46130dd3",
       "name": "Inbox agent"
     },
     {
@@ -463,17 +463,17 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        1664,
-        608
+        1936,
+        592
       ],
-      "id": "c43cbd4f-be94-4b66-bdeb-533e23feb564",
+      "id": "acde541b-c681-4396-a43e-3504a31cabd6",
       "name": "Save classification",
       "retryOnFail": true,
       "waitBetweenTries": 2000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "YnOLZomickIRzTh9",
-          "name": "frontwise-internal"
+          "id": "Ee1nRAhQx8pNytMq",
+          "name": "frontwise-call"
         }
       }
     },
@@ -515,10 +515,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1888,
-        608
+        2160,
+        592
       ],
-      "id": "6a0a97c5-95c7-49d3-91d5-7be078785ed2",
+      "id": "e5cf3d74-043a-43f7-9777-c23b9b875a47",
       "name": "Needs draft?"
     },
     {
@@ -535,20 +535,21 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2112,
-        544
+        2384,
+        256
       ],
-      "id": "526ea10e-8e31-40b8-822e-66f67b62fd48",
+      "id": "92008805-b246-48cf-8352-275d99458a82",
       "name": "Check draft",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "YnOLZomickIRzTh9",
-          "name": "frontwise-internal"
+          "id": "Ee1nRAhQx8pNytMq",
+          "name": "frontwise-call"
         }
-      }
+      },
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -578,10 +579,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        2336,
-        608
+        2608,
+        656
       ],
-      "id": "c6593428-94b9-4a65-8160-49e35f2c303d",
+      "id": "596ee724-2dd6-4744-bb2a-9ec804403b03",
       "name": "Is test?"
     },
     {
@@ -598,18 +599,18 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        2560,
-        608
+        2832,
+        352
       ],
-      "id": "182b4036-d3fa-4237-a954-c366b115318f",
+      "id": "c4266480-a0b7-4d96-8a6e-5e023c1fa990",
       "name": "Run finish",
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 2000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "YnOLZomickIRzTh9",
-          "name": "frontwise-internal"
+          "id": "Ee1nRAhQx8pNytMq",
+          "name": "frontwise-call"
         }
       }
     },
@@ -622,10 +623,10 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.5,
       "position": [
-        2784,
-        608
+        3056,
+        352
       ],
-      "id": "09ee70e3-9ed0-4720-9df9-2066acefb028",
+      "id": "0ea80e13-4b9b-4e35-9f7e-3b8d20c97ad0",
       "name": "Respond to Webhook2"
     },
     {
@@ -635,11 +636,499 @@
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
       "position": [
-        976,
-        800
+        1248,
+        784
       ],
-      "id": "2e8c7f55-73b7-4fab-bf6b-baeb3a3aed31",
+      "id": "69eee409-55ee-45db-829f-ecedf1c8004b",
       "name": "Stop and Error"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "maxResults": 1,
+        "filters": {
+          "q": "in:inbox -from:me"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -96,
+        560
+      ],
+      "id": "3dd67c35-96f1-4425-957b-66e2388fde7a",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ThU6W1iEL95gjOuj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "26756aa2-ee57-449a-a0f9-aeec8f90b59f",
+              "name": "mode",
+              "value": "live",
+              "type": "string"
+            },
+            {
+              "id": "a1ab54a4-d8c5-493c-84fd-9e6e86273f3d",
+              "name": "=businessSlug",
+              "value": "voltline-fitness",
+              "type": "string"
+            },
+            {
+              "id": "311eb9c2-77bc-4d7b-953e-869cfdba28d4",
+              "name": "=gmailMessageId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "ef05023b-de4a-400b-b262-d924c39b7494",
+              "name": "=gmailThreadId",
+              "value": "={{ $json.threadId }}",
+              "type": "string"
+            },
+            {
+              "id": "33617bb8-74ea-4f9d-b752-9fd996c8c8ed",
+              "name": "=fromEmail",
+              "value": "={{ $json.from?.value?.[0]?.address ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "8619ddd9-50d8-4dd9-a6c5-762c4c106ae9",
+              "name": "=fromName",
+              "value": "={{ $json.from?.value?.[0]?.name ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "bf8569a5-3598-4c63-b1b2-e73bdaa086fa",
+              "name": "=replyTo",
+              "value": "={{ $json.replyTo?.value?.[0]?.address ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a8638417-7480-40db-b9f2-2fb7048e3fbf",
+              "name": "=subject",
+              "value": "={{ $json.subject ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "b80d1e10-27f1-4f17-bc9e-e7eebae6debc",
+              "name": "=bodyText",
+              "value": "={{ $json.text ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "eb0d600f-2c04-47b6-aeac-7725083ef170",
+              "name": "=receivedAt",
+              "value": "={{ $json.date ?? $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "ab9f747d-fad7-4096-897b-3fbc3a80e9f5",
+              "name": "=model",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "c568a179-2f61-4d16-9f9e-ef4aa6f15b4d",
+              "name": "evalCase",
+              "value": "=",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        128,
+        560
+      ],
+      "id": "15c33158-5d4e-4d4a-a306-216d451ca608",
+      "name": "From Gmail"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Check draft').isExecuted ?$('Check draft').first().json.verdict : '' }}",
+                    "rightValue": "pass",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "49cf6eef-c2f1-430b-8680-4d5dcaf5bc94"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "approve"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "fe9c8704-10cd-4786-9f26-fa8a3f6fd7de",
+                    "leftValue": "={{ $('Check draft').isExecuted ?$('Check draft').first().json.verdict : '' }}",
+                    "rightValue": "fail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "held"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "cd5d7b97-6012-43f8-a953-49dcf8d2c30e",
+                    "leftValue": "={{ ['spam', 'newsletter'].includes($('Inbox agent').first().json.output.classification.category) }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "spam or newsletter"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "nothing to do"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        2832,
+        816
+      ],
+      "id": "ddb5dded-0876-47ee-8031-78f97495d6dc",
+      "name": "What next?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ action: 'finish', runId: $('Run start').first().json.runId }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3728,
+        976
+      ],
+      "id": "a7d72eae-dd79-4109-ad9b-0057139161cf",
+      "name": "Run finish (live)",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Ee1nRAhQx8pNytMq",
+          "name": "frontwise-call"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "={{ /^re:/i.test($('Start').first().json.subject) ? $('Start').first().json.subject : 'Re: ' + $('Start').first().json.subject }}",
+        "message": "={{ $('Inbox agent').first().json.output.draft.body }}",
+        "options": {
+          "threadId": "={{ $('Start').first().json.gmailThreadId }}",
+          "sendTo": "={{ $('Start').first().json.replyTo || $('Start').first().json.fromEmail }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3056,
+        608
+      ],
+      "id": "59fd4c03-7a66-41e0-9587-f9c5b3b15801",
+      "name": "Create Gmail draft",
+      "webhookId": "6fee312e-b09a-48fa-8a56-a1b25bad242b",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ThU6W1iEL95gjOuj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/drafts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ draftId: $('Check draft').first().json.draftId, gmailDraftId: $json.id }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3280,
+        608
+      ],
+      "id": "c9e475b1-875b-49ca-9cdb-cd49dd5d60cd",
+      "name": "Save Gmail draft id",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Ee1nRAhQx8pNytMq",
+          "name": "frontwise-call"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/approvals",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ draftId: $('Check draft').first().json.draftId}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3504,
+        688
+      ],
+      "id": "cb998b04-f09c-4171-abed-003457c7694e",
+      "name": "Ask for approval",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Ee1nRAhQx8pNytMq",
+          "name": "frontwise-call"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/notify",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON. stringify({ text: [\n'Draft held, nothing was sent.',\n'From: ' + $('Start').first().json.fromEmail,\n'Subject: ' + $('Start').first().json.subject,\n'',\n...$('Check draft').first().json.checks.filter(c => !c.passed).flatMap(c => c.reasons.map(r => '- ' + r)),\n...($('Check draft').first().json.review?.issues ?? []).map(i => '- ' + i.reason),\n...($('Check draft').first().json.review?.error ? ['- Review: ' + $('Check draft').first().json.review.error] : [])\n].join('\\n').slice(0, 4000) }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3504,
+        992
+      ],
+      "id": "2b92d06b-500c-4d74-9853-79756403d040",
+      "name": "Tell owner it's held",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Ee1nRAhQx8pNytMq",
+          "name": "frontwise-call"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('Start').first().json.gmailMessageId }}",
+        "labelIds": [
+          "Label_6422396254209058289"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3280,
+        1184
+      ],
+      "id": "4cb1ffb4-95ab-4fd9-a5a9-d5e7be2f9c59",
+      "name": "Add label",
+      "webhookId": "4e2e68a0-6341-4ae6-84b3-b34fb725498c",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ThU6W1iEL95gjOuj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "removeLabels",
+        "messageId": "={{ $('Start').first().json.gmailMessageId }}",
+        "labelIds": [
+          "INBOX"
+        ]
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        3504,
+        1184
+      ],
+      "id": "da29b235-dbb6-4bdd-b5ee-682c6c041f5d",
+      "name": "Archive",
+      "webhookId": "0be11c70-72fe-4c5b-b5da-df17d641871e",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "ThU6W1iEL95gjOuj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:3000/api/internal/runs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ action: 'finish', runId: $('Run start').first().json.runId, status: 'skipped' }) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4176,
+        -80
+      ],
+      "id": "486f80e6-5311-4070-9ac3-97845e553b27",
+      "name": "Run skipped",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "Ee1nRAhQx8pNytMq",
+          "name": "frontwise-call"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "546a675e-426e-4a9a-9c35-26721558dba8",
+              "leftValue": "={{ String($json.error?.status ?? $json.error?.httpCode ?? '') }}",
+              "rightValue": "423",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3728,
+        400
+      ],
+      "id": "c177f451-702d-4234-9812-161e36f2210b",
+      "name": "Pause midway?"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ $('Ask for approval').isExecuted ? 'Ask for approval' : $('Save Gmail draft id').isExecuted ? 'Save Gmail draft id' : 'Check draft' }} failed: {{ $json.error?.message ?? 'unknown error' }} "
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3952,
+        448
+      ],
+      "id": "dc887ec7-02e2-40e7-aeb3-4c054588547d",
+      "name": "Stop: call failed"
     }
   ],
   "pinData": {},
@@ -823,6 +1312,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Pause midway?",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -831,6 +1327,13 @@
         [
           {
             "node": "Run finish",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "What next?",
             "type": "main",
             "index": 0
           }
@@ -847,6 +1350,180 @@
           }
         ]
       ]
+    },
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "From Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "From Gmail": {
+      "main": [
+        [
+          {
+            "node": "Start",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What next?": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail draft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tell owner it's held",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Add label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run finish (live)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Gmail draft": {
+      "main": [
+        [
+          {
+            "node": "Save Gmail draft id",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for approval": {
+      "main": [
+        [
+          {
+            "node": "Run finish (live)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pause midway?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Gmail draft id": {
+      "main": [
+        [
+          {
+            "node": "Ask for approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pause midway?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell owner it's held": {
+      "main": [
+        [
+          {
+            "node": "Run finish (live)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add label": {
+      "main": [
+        [
+          {
+            "node": "Archive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Archive": {
+      "main": [
+        [
+          {
+            "node": "Run finish (live)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Run skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        [
+          {
+            "node": "Run skipped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pause midway?": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop: call failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -854,16 +1531,16 @@
     "executionOrder": "v1",
     "binaryMode": "separate",
     "timeSavedMode": "fixed",
-    "errorWorkflow": "Uj0vNG2oNaIfdMJH",
+    "errorWorkflow": "9NBUcMaEIjf3Qm1l",
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": false
   },
-  "versionId": "60b71221-b4a1-4cae-9fd2-1e391d797e4d",
+  "versionId": "0d51c5c3-75c4-426f-96cb-b709ee95fc3a",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "a6dfe72f363e486a012b0ffd197efabe2cae5590c4fe1949945840b863924be2"
+    "instanceId": "cc8a22d796fcf2809b49ec111aae76ddb9cd797ca29c774e4414de908d8b9379"
   },
   "nodeGroups": [],
-  "id": "SV7vOdyGXrzHOfsN",
+  "id": "ci0wzwVGK7ODwgx9",
   "tags": []
 }
