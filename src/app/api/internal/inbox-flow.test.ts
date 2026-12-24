@@ -116,9 +116,9 @@ describe("W1: a sample email goes from registered to awaiting approval", () => {
 
     const checked = await draftFor(emailId, "Hey Ana, trial classes run Saturdays at 8am and 10am. Want me to book you in?");
     expect(checked.status).toBe(200);
-    expect(checked.body).toMatchObject({ version: 1, verdict: "pass", review: { verdict: "pass", model: "google/gemini-3.1-flash-lite" } });
+    expect(checked.body).toMatchObject({ version: 1, verdict: "pass", review: { verdict: "pass", model: "mistralai/mistral-5-flash" } });
     expect(checked.body.checks.every((c: { passed: boolean }) => c.passed)).toBe(true);
-    expect(reviewedWith).toEqual(["google/gemini-3.1-flash-lite"]);
+    expect(reviewedWith).toEqual(["mistralai/mistral-5-flash"]);
 
     const draftId = checked.body.draftId as string;
     expect(await call(recordDraft, "/api/internal/drafts", { draftId, gmailDraftId: "r-123" })).toEqual({
@@ -181,7 +181,7 @@ describe("W1: a sample email goes from registered to awaiting approval", () => {
 
   it("refuses a reviewer from the drafter's provider", async () => {
     const emailId = await receive();
-    const checked = await draftFor(emailId, "Hey Ana, see you Saturday at 8am?", { model: "google/gemini-3.7-flash" });
+    const checked = await draftFor(emailId, "Hey Ana, see you Saturday at 8am?", { model: "mistralai/mistral-large-2512" });
     expect(checked.body).toMatchObject({ verdict: "fail", review: { error: expect.stringContaining("No configured model is allowed") } });
     expect(reviewedWith).toEqual([]);
   });

@@ -7,14 +7,14 @@ export type ModelsByJob = Partial<Record<ModelJob, string>>;
 // (primary or fallback); check-draft also refuses a same-provider review at runtime (DECISIONS D23).
 export const DEFAULT_MODELS: ModelsByJob = {
   inbox_agent: "x-ai/grok-4.3",
-  safety_review: "google/gemini-3.1-flash-lite",
+  safety_review: "mistralai/mistral-5-flash",
   revise: "x-ai/grok-4.3",
   front_desk_chat: "x-ai/grok-4.3",
   briefing: "x-ai/grok-4.3",
 };
 
 // A different provider from the primary (so an xAI outage doesn't stop the assistant) and from the safety
-// reviewer (so a fallback draft is still reviewed by another provider). DECISIONS D19, D23.
+// reviewer (so a fallback draft is still reviewed by another provider). DECISIONS D19, D23, D39.
 // The safety review has no fallback: if it can't run, the draft is held.
 export const DEFAULT_FALLBACK_MODELS: ModelsByJob = {
   inbox_agent: "anthropic/claude-haiku-5.5",
@@ -24,7 +24,7 @@ export const DEFAULT_FALLBACK_MODELS: ModelsByJob = {
 };
 
 /** Previous defaults, replaced by the seed when the owner never changed them. */
-export const RETIRED_DEFAULT_MODELS = ["google/gemini-3.7-flash"];
+export const RETIRED_DEFAULT_MODELS = ["google/gemini-3.7-flash", "google/gemini-3.1-flash-lite"];
 
 /** "x-ai/grok-4.3" → "x-ai". */
 export const providerOf = (modelId: string) => modelId.split("/")[0]!.toLowerCase();
@@ -37,6 +37,7 @@ export const MODEL_PRICES: Record<string, { input: number; output: number }> = {
   "google/gemini-3.7-flash": { input: 0.75, output: 3.75 },
   "google/gemini-3.1-flash-lite": { input: 0.25, output: 1.5 },
   "anthropic/claude-haiku-5.5": { input: 0.1, output: 0.5 },
+  "mistralai/mistral-5-flash": { input: 0.084, output: 0.24 }, // checked 2026-12-24
 };
 
 /** Reported cost if given; otherwise from the price table; null when unknown (never a misleading 0). */
