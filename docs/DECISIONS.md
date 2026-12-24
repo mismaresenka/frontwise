@@ -208,3 +208,9 @@ One entry per notable decision: context, options, choice, why. Newest last.
 - **Options:** loop over the emails inside W1; start a sub-workflow per email; set the trigger's Max Emails per Poll to 1.
 - **Choice:** Max Emails per Poll 1. The trigger keeps the rest in its own queue and hands over one per minute.
 - **Why:** one email that fails can't stop the others, each email gets its own run and alert, and it needs no extra nodes. The cost is speed: ten emails arriving together take ten minutes, which is fine for this demo.
+
+## D41. W2 answers only after Gmail has sent the reply (2026-12-24)
+- **Context:** the worker calls W2 and retries on any error or after 15 s without an answer. W2 can answer before the send, after the send, or after recording it in `/sent`.
+- **Options:** answer first, which is fastest, but a failed send would never be retried; answer after `/sent`, but a failure there would make the worker send again.
+- **Choice:** answer right after Gmail's send, then record it. A refused send answers 502; a pause or a reached limit answers 423.
+- **Why:** the worker retries exactly the sends that didn't happen. If `/sent` fails, W7 alerts the owner: the reply did go out, but the dashboard still shows it as approved. Sending twice isn't possible either way, because Gmail deletes a draft once it's sent.

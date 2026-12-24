@@ -152,7 +152,7 @@ Each tool validates its own input, because visitors write the text the model pas
 | Webhook | Payload | Status |
 | --- | --- | --- |
 | `retry-run` | `{ runId, kind, payload }` | Called by the Runs page Retry button. |
-| `send-approved-draft` | `{ draftId, gmailDraftId, threadId }` | Called by the worker's `approval.decided` job after Approve (dashboard or Telegram), which checked the pause switch and send limit. **Retried** with backoff on any non-2xx or timeout, so W2 may receive the same draft twice: it must send the existing Gmail draft (never re-create it) and check `GET /settings` first. Gmail deletes a sent draft, so a second send of the same `gmailDraftId` fails instead of sending again. Answer quickly (respond before the Gmail send if needed): the call times out after 15 s. |
+| `send-approved-draft` | `{ draftId, gmailDraftId, threadId }` | Called by the worker's `approval.decided` job after Approve (dashboard or Telegram), which checked the pause switch and send limit. **Retried** with backoff on any non-2xx or timeout, so W2 may receive the same draft twice: it must send the existing Gmail draft (never re-create it) and check `GET /settings` first. Gmail deletes a sent draft, so a second send of the same `gmailDraftId` fails instead of sending again. Answer 2xx only after Gmail has sent the draft ([D41](DECISIONS.md)); the call times out after 15 s. |
 | `revise-draft` | `{ draftId, emailId, instructions }` | Telegram Edit: the owner's reply to "What should I change?". Called once, not retried. W3 records the new version through `/tools/check-draft` (with `revisionInstructions`) and `/approvals`, which sends a new approval message. |
 | `assistant-command` | `{ text, chatId }` → `{ reply }` | Telegram free text. Called once; the bot shows `reply` as plain text (max 4096 characters). Respond within 15 s. |
 | `inbox-process` | email fields and `mode: "test"`, plus `model` and `evalCase` from the eval runner | Eval runner (Phase 5). Request and answer: `inboxProcessRequest` and `inboxProcessResponse` in `src/lib/contracts/evals.ts`. Eval emails use the message id `eval-<evalRunId>-<caseId>`; they never appear on the Approvals page or in the owner's counts. |
@@ -183,7 +183,7 @@ Start n8n with `pnpm n8n:up` and open http://localhost:5678. From n8n, Next.js i
 | Workflow | Calls, in order |
 | --- | --- |
 | W1 Inbox | `POST /emails` (stop on `duplicate` or 423) → `GET /prompts/inbox-agent` → AI Agent (tool: `/tools/knowledge-search`) → `PATCH /emails/:id` → if `drafting`: `/tools/check-draft` → **pass:** Gmail create draft → `/drafts` → `/approvals`; **fail:** `/notify` with the reasons |
-| W2 Send | `send-approved-draft` webhook → `GET /settings` (stop if `paused` or `sendLimitReached`) → Gmail send draft → `/sent` |
+| W2 Send | `send-approved-draft` webhook → `GET /settings` (stop if `paused` or `sendLimitReached`) → Gmail send draft → respond → `/sent` ([step by step](#w2-step-by-step)) |
 | W3 Revise | `revise-draft` webhook → `GET /prompts/revise-draft` → AI Agent → `/tools/check-draft` (with `revisionInstructions`) → as W1 from the check |
 | W4 Assistant | `assistant-command` webhook → AI Agent with Calendar and Tasks tools → `/tasks`, `/events` → respond `{ reply }` |
 | W5 Briefing | Schedule 07:00 Asia/Manila → Calendar, Tasks, `GET /approvals/pending` → summary → `/notify` |
@@ -272,3 +272,18 @@ Build the **test-mode path first**: it needs no Google credentials, and the eval
   - the email shows on the Inbox page
   - Runs has the workflow run, plus one model run *(Phase 5: once the proxy is live)*
 - [ ] Export the workflow (without credentials) to `n8n/workflows/w1-inbox.json`. After importing it on another machine, pick the credentials, the Gmail label and the error workflow (W7) again.
+
+## W2 step by step
+
+Uses the credentials from W1. Export: `n8n/workflows/w2-send.json`.
+
+- [ ] **Webhook** `POST send-approved-draft`: Header Auth with `N8N_WEBHOOK_SECRET`, Respond = **Using 'Respond to Webhook' Node**.
+- [ ] `Run start`: `POST /runs { action: "start", kind: "send_reply", externalId, payload: { draftId } }`.
+- [ ] `Get settings`, then an **IF** `Can send?`: `paused` is false **and** `sendLimitReached` is false. Check the spelling: a mistyped field is empty and may count as false, which would turn the check off.
+  - **False** → respond **423** (an error, so the worker doesn't count the reply as sent) → finish the run as `skipped`.
+- [ ] `Send draft`: n8n's Gmail node can't send an existing draft, so use an **HTTP Request** with the predefined **Gmail OAuth2 API** credential: `POST https://gmail.googleapis.com/gmail/v1/users/me/drafts/send` with `{ "id": gmailDraftId }`. Retry On Fail **off** (the worker retries, and checks the pause and limit each time); On Error = **Continue (using error output)**.
+  - **Success** → respond **200** → `POST /sent { draftId, gmailMessageId }` → finish the run.
+  - **Error** → respond **502** → report the run as `fail` with Gmail's message.
+- [ ] Workflow settings: **Error workflow = W7**. Retry On Fail (3 tries, 2 s wait) on every other HTTP Request node.
+- [ ] Publish, then call the webhook with made-up ids. Expect a **502** and a failed `send_reply` run; nothing is sent.
+- [ ] Set `N8N_BASE_URL` and recreate the app and worker. **From then on, Approve sends real email.** Webhooks whose workflow doesn't exist yet (`revise-draft`, `assistant-command`, `retry-run`) fail instead of being mocked.
