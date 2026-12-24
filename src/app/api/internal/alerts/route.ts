@@ -1,15 +1,42 @@
 import { and, eq } from "drizzle-orm";
-import { alertRequest, type OkResponse } from "@/lib/contracts/notify";
+import { errorBody } from "@/lib/contracts/errors";
+import { type AlertRequest, alertRequest, type OkResponse } from "@/lib/contracts/notify";
 import { db } from "@/lib/db/client";
 import { alerts, runs } from "@/lib/db/schema";
 import { internalRoute } from "@/lib/internal-api";
+import { logger } from "@/lib/logger";
 import { enqueue, QUEUES } from "@/lib/queue";
 import { endRun } from "@/lib/runs";
 
+/**
+ * n8n reports a failed call to this app as `503 - "<our JSON error body, escaped>"`, and W1's Stop node puts
+ * "<node> failed: " in front. Pulls out the readable parts; null for any other text, which is then shown as is.
+ */
+function parseCallError(error: string) {
+  const match = /^(?:(.+?) failed: )?(\d{3}) - (.+)$/s.exec(error.trim());
+  if (!match) return null;
+  try {
+    let reply: unknown = JSON.parse(match[3]!);
+    if (typeof reply === "string") reply = JSON.parse(reply);
+    const { data } = errorBody.safeParse(reply);
+    return data ? { node: match[1], status: match[2], text: data.error.message } : null;
+  } catch {
+    return null;
+  }
+}
+
+function alertText({ workflow, node, error, executionId }: AlertRequest): string {
+  const call = parseCallError(error);
+  const where = [workflow && `${workflow} failed`, call?.node ?? node].filter(Boolean).join(": ");
+  const ids = [call && `Error ${call.status}`, executionId && `execution ${executionId}`].filter(Boolean).join(" · ");
+  return [where, call?.text ?? error, ids].filter(Boolean).join("\n\n");
+}
+
 // Not pausable: alerts must reach the owner while the assistant is paused.
 export const POST = internalRoute({ body: alertRequest }, async ({ body, requestId }) => {
-  const where = [body.workflow, body.node].filter(Boolean).join(" › ");
-  const message = [where, body.error].filter(Boolean).join(": ") + (body.executionId ? ` (execution ${body.executionId})` : "");
+  const message = alertText(body);
+  // The alert leaves out details such as the failed call's request id, so keep the original text here.
+  logger.warn({ requestId, executionId: body.executionId, error: body.error }, "failure reported");
 
   // W7 can't know the crashed workflow's runId, only its execution id: fail the runs it left `started`.
   let runId = body.runId;

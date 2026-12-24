@@ -45,7 +45,7 @@ Reports a run. `action` selects the shape:
 Body `{ "text" }` (max 4096). Queues a `telegram.send` job (`kind: "notify"`) → **202** `{ "ok": true }`. Not paused. The worker sends the text as plain text (no HTML or Markdown), so format it with line breaks and emoji only.
 
 ### `POST /api/internal/alerts` (`notify.ts`)
-Body `{ "error", "level"? (default error), "workflow"?, "node"?, "executionId"?, "runId"? }`. Stores an alert and queues `alerts.notify` → **202** `{ "ok": true }`. Not paused. With `executionId`, every run that execution left `started` (same `external_id`) is marked `failed` with the alert text, and the alert is linked to it, so a crashed W1 run doesn't stay "started".
+Body `{ "error", "level"? (default error), "workflow"?, "node"?, "executionId"?, "runId"? }`. Stores an alert and queues `alerts.notify` → **202** `{ "ok": true }`. Not paused. With `executionId`, every run that execution left `started` (same `external_id`) is marked `failed` with the alert text, and the alert is linked to it, so a crashed W1 run doesn't stay "started". When `error` is n8n's report of a failed call to this app (`503 - "{…}"`), the alert shows that call's own message and status; any other text is shown as is. The original text is logged.
 
 ### `GET /api/internal/prompts/:name` (`prompts.ts`)
 **200:** `{ "name", "version", "body" }`, the latest version. Prompts are seeded from `src/lib/ai/prompts/*.md` (Phase 2). With `?businessSlug=…`, `{{businessName}}` and `{{emailSignature}}` in `body` are filled in from that business (**404** `unknown_business` if there's no such business).
