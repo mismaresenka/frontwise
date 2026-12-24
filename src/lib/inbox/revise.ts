@@ -61,8 +61,12 @@ export async function requestRevision(
         tx.rollback(); // decided elsewhere in the meantime: leave the approval as it was
         return null;
       }
-      await tx.update(inboundEmails).set({ status: "drafting" }).where(eq(inboundEmails.id, draft.emailId));
-      return draft;
+      const [email] = await tx
+        .update(inboundEmails)
+        .set({ status: "drafting" })
+        .where(eq(inboundEmails.id, draft.emailId))
+        .returning();
+      return { draft, email: email! };
     })
     .catch((err: unknown) => {
       if (err instanceof TransactionRollbackError) return null;
@@ -74,18 +78,29 @@ export async function requestRevision(
       message: "This draft is no longer waiting for approval.",
     };
 
+  const { draft, email } = decided;
   try {
+    // W3 has no other way to look up the email or the current draft, so it gets both here.
     await webhook("revise-draft", {
-      draftId: decided.id,
-      emailId: decided.emailId,
+      draftId: draft.id,
+      emailId: email.id,
       instructions,
+      email: {
+        fromEmail: email.fromEmail,
+        fromName: email.fromName,
+        replyTo: email.replyTo,
+        subject: email.subject,
+        bodyText: email.bodyText,
+        gmailThreadId: email.gmailThreadId,
+      },
+      draft: { body: draft.bodyText, citations: draft.citations, gmailDraftId: draft.gmailDraftId },
     });
     return {
       ok: true,
       message: "Got it. Revising the draft; the new version will arrive here for approval.",
     };
   } catch (err) {
-    logger.error({ err, draftId: decided.id }, "revise-draft webhook failed");
+    logger.error({ err, draftId: draft.id }, "revise-draft webhook failed");
     return {
       ok: false,
       message: "n8n didn't accept the revision. The old draft can still be approved in the dashboard.",

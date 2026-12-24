@@ -214,3 +214,9 @@ One entry per notable decision: context, options, choice, why. Newest last.
 - **Options:** answer first, which is fastest, but a failed send would never be retried; answer after `/sent`, but a failure there would make the worker send again.
 - **Choice:** answer right after Gmail's send, then record it. A refused send answers 502; a pause or a reached limit answers 423.
 - **Why:** the worker retries exactly the sends that didn't happen. If `/sent` fails, W7 alerts the owner: the reply did go out, but the dashboard still shows it as approved. Sending twice isn't possible either way, because Gmail deletes a draft once it's sent.
+
+## D42. The Edit request carries the email and the draft (2026-12-24)
+- **Context:** `revise-draft` sent W3 two ids and the instructions, but W3 needs the email and the current draft, and no endpoint returns them.
+- **Options:** put both in the webhook payload; add `GET /api/internal/drafts/:id` for W3 to call.
+- **Choice:** the payload, approved by the owner.
+- **Why:** it's one small change and one step fewer in W3, and nothing else needs the lookup. The payload is a snapshot of the draft the owner asked to change.
