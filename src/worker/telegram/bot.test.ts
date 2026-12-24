@@ -246,6 +246,15 @@ describe("Edit", () => {
           draftId: draft.id,
           emailId: email.id,
           instructions: "Offer the 10am slot first.",
+          email: {
+            fromEmail: "ana@example.com",
+            fromName: "Ana <Reyes>",
+            replyTo: email.replyTo,
+            subject: "Trial class & pricing?",
+            bodyText: email.bodyText,
+            gmailThreadId: email.gmailThreadId,
+          },
+          draft: { body: draft.bodyText, citations: draft.citations, gmailDraftId: "gd-1" },
         },
       },
     ]);
