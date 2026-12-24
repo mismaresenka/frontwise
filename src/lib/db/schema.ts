@@ -84,6 +84,8 @@ export const runKind = pgEnum("run_kind", [
   "signup",
   // A pg-boss job that failed after its final retry (payload: { queue, data, jobId }).
   "worker_job",
+  // W2 sent (or tried to send) an approved reply.
+  "send_reply",
 ]);
 export const runSource = pgEnum("run_source", ["n8n", "nextjs", "worker"]);
 export const runStatus = pgEnum("run_status", ["started", "succeeded", "failed", "skipped"]);

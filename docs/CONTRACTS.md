@@ -35,7 +35,7 @@ Registers an incoming email. Idempotent on `gmailMessageId`.
 
 ### `POST /api/internal/runs` (`runs.ts`)
 Reports a run. `action` selects the shape:
-- `start`: `kind`, `source?` (default `n8n`), `externalId?` (n8n execution id), `emailId?`, `model?`, `payload?` → **201** `{ "runId" }`.
+- `start`: `kind` (`runKind` in `src/lib/db/schema.ts`; W1 sends `inbox_agent`, W2 `send_reply`), `source?` (default `n8n`), `externalId?` (n8n execution id), `emailId?`, `model?`, `payload?` → **201** `{ "runId" }`.
 - `finish` / `fail`: `runId`, `status?` (finish: `succeeded` | `skipped`, default `succeeded`), `error` (fail, required), `model?`, `tokensIn?`, `tokensOut?`, `costUsd?`, `latencyMs?`, `payload?` → **200** `{ "runId" }`. Cost defaults to the price table in `src/config/models.ts` when `costUsd` is absent; latency defaults to now minus the start.
 
 ### `GET /api/internal/settings` (`settings.ts`)

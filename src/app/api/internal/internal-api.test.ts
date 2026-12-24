@@ -135,6 +135,16 @@ describe("POST /api/internal/runs", () => {
     expect(run).toMatchObject({ status: "failed", error: "Gmail 500" });
   });
 
+  it("accepts W2's send_reply runs", async () => {
+    const res = await postRun(
+      internalRequest("/api/internal/runs", { body: { action: "start", kind: "send_reply", externalId: "exec-2" } }),
+      noParams,
+    );
+    expect(res.status).toBe(201);
+    const [run] = await db.select().from(runs).where(eq(runs.id, (await res.json()).runId));
+    expect(run).toMatchObject({ kind: "send_reply", source: "n8n", status: "started" });
+  });
+
   it("returns 404 for an unknown run", async () => {
     const res = await postRun(
       internalRequest("/api/internal/runs", { body: { action: "finish", runId: crypto.randomUUID() } }),
