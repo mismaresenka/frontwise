@@ -179,8 +179,24 @@ describe("notify and alerts", () => {
     );
     expect(res.status).toBe(202);
     const [alert] = await db.select().from(alerts);
-    expect(alert).toMatchObject({ level: "error", message: "W1 Inbox › Gmail: quota exceeded (execution 77)" });
+    expect(alert).toMatchObject({ level: "error", message: "W1 Inbox failed: Gmail\n\nquota exceeded\n\nexecution 77" });
     expect((await jobs("alerts.notify")).some((j) => j.data.alertId === alert?.id)).toBe(true);
+  });
+
+  it("shows our own API's error message instead of the escaped JSON n8n reports", async () => {
+    const reply = { error: { code: "injected_fault", message: 'Injected fault: "check_draft" is on.' }, requestId: "r-1" };
+    const n8nText = `503 - ${JSON.stringify(JSON.stringify(reply))}`;
+    const alertFor = async (node: string, error: string) => {
+      await db.delete(alerts);
+      await postAlert(internalRequest("/api/internal/alerts", { body: { workflow: "w1", node, error, executionId: "48" } }), noParams);
+      return (await db.select().from(alerts))[0]?.message;
+    };
+    const readable = 'w1 failed: Check draft\n\nInjected fault: "check_draft" is on.\n\nError 503 · execution 48';
+    expect(await alertFor("Stop: call failed", `Check draft failed: ${n8nText} `)).toBe(readable);
+    expect(await alertFor("Check draft", n8nText)).toBe(readable);
+    // Not our error shape: shown as is, so nothing is hidden.
+    const html = '404 - "<!DOCTYPE html>"';
+    expect(await alertFor("Ask for approval", html)).toBe(`w1 failed: Ask for approval\n\n${html}\n\nexecution 48`);
   });
 
   it("fails the runs a crashed execution left started, and links the alert to it", async () => {
@@ -200,7 +216,7 @@ describe("notify and alerts", () => {
     expect(res.status).toBe(202);
 
     const byId = async (id: string) => (await db.select().from(runs).where(eq(runs.id, id)))[0];
-    expect(await byId(crashed!.id)).toMatchObject({ status: "failed", error: "W1 Inbox › Get prompt: 404 (execution 88)" });
+    expect(await byId(crashed!.id)).toMatchObject({ status: "failed", error: "W1 Inbox failed: Get prompt\n\n404\n\nexecution 88" });
     expect(await byId(proxyCall!.id)).toMatchObject({ status: "succeeded", error: null });
     expect(await byId(other!.id)).toMatchObject({ status: "started" });
     const [alert] = await db.select().from(alerts);
